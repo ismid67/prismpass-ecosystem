@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PrismPass — Demo</title>
+    <link rel="stylesheet" href="/prismpass.css">
+    <style>
+        #pagina .pp-hero__inner {
+            text-align: center;
+        }
+
+        #pagina .pp-hero__title,
+        #pagina .pp-hero__subtitle {
+            margin-left: auto;
+            margin-right: auto;
+        }
+    </style>
+    </head>
+
+<body>
+
+    <header class="pp-header">
+        <div class="pp-header__inner">
+            <span class="pp-logo">PrismPass</span>
+            <span class="pp-header__profile" id="header-info">Demo</span>
+        </div>
+    </header>
+    <div id="geweigerd" style="display:none;">
+        <div class="geweigerd-blok">
+            <h2>Access denied</h2>
+            <p>This page requires a valid PrismPass session.</p>
+            <a href="/login.html" class="btn">Log in &rarr;</a>
+        </div>
+    </div>
+
+    <div id="pagina" style="display:none;">
+        <section class="pp-hero">
+            <div class="pp-hero__inner">
+                <div class="pp-hero__eyebrow">PrismPass</div>
+                <h1 class="pp-hero__title">Your session</h1>
+            </div>
+        </section>
+
+        <main class="pp-main">
+            <section class="pp-section">
+                <div class="demo-wrap">
+
+                    <div class="demo-banner">
+                        <strong>Note:</strong> If you close this tab, your session disappears.
+                    </div>
+
+                    <!-- SESSIE INFO -->
+                    <div class="demo-kaart">
+                        <h2>Session information</h2>
+                        <div class="sessie-info">
+                            <div class="si-rij">
+                                <span class="si-lbl">Commitment</span><span class="si-val ja" id="sess-comm"></span>
+                            </div>
+                            <div class="si-rij" id="sess-tagid-rij" style="display:none">
+                                <span class="si-lbl">Tag ID</span><span class="si-val ja" id="sess-tagid" style="font-size:11px;word-break:break-all;"></span></div>
+                            <div class="si-rij">
+                                <span class="si-lbl">Status</span><span class="si-val ja">valid — triangle complete</span>
+                            </div>
+                        </div>
+                        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+                            <button class="btn gevaar" onclick="logout()">Log out</button>
+                            <button class="btn" id="naar-id" type="button">Continue to PrismID</button>
+                            <span id="naar-id-fout" role="status"></span>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+let huidigeSessie = null;
+
+async function checkSessie() {
+  // The session id comes only from sessionStorage (set by login.html); it is not shown on the page.
+  const sessieId = sessionStorage.getItem('pp_sessie');
+  if (!sessieId) { toonGeweigerd(); return; }
+  try {
+    const r = await fetch('/api/sessie-check', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ sessieId })
+    });
+    if (!r.ok) { toonGeweigerd(); return; }
+    const data = await r.json();
+    if (!data.geldig) { toonGeweigerd(); return; }
+    huidigeSessie = sessieId;
+    document.getElementById('sess-comm').textContent = data.commitment;
+    if (data.tagId) {
+      document.getElementById('sess-tagid').textContent = data.tagId;
+      document.getElementById('sess-tagid-rij').style.display = '';
+    }
+    document.getElementById('header-info').textContent = 'Logged in';
+    document.getElementById('geweigerd').style.display = 'none';
+    document.getElementById('pagina').style.display = 'block';
+  } catch(e) { toonGeweigerd(); }
+}
+
+function toonGeweigerd() {
+  document.getElementById('geweigerd').style.display = 'block';
+  document.getElementById('pagina').style.display = 'none';
+}
+
+function logout() {
+  const sessieId = sessionStorage.getItem('pp_sessie');
+  if (sessieId) {
+    navigator.sendBeacon('/api/logout', new Blob(
+      [JSON.stringify({ sessieId })], { type: 'application/json' }
+    ));
+  }
+  sessionStorage.removeItem('pp_sessie');
+  window.location.href = '/login.html';
+}
+
+// Continue to PrismID: ask the B process for a one-time token and go to the id host in this tab. The token is only
+// put in the fragment of that one navigation; it is never stored, shown or logged. Only for this jump the
+// beforeunload dialog and the pagehide logout beacon below are skipped (pattern login.html navigatieNaarProfielBezig).
+const BRUG_UITGIFTE_PAD = '/b/brug-uitgifte';
+const ID_HOST_URL = 'https://id.prismpass.nl/';
+const NAAR_ID_FOUT = 'Could not continue to PrismID. Try again.';
+let navigatieNaarIdBezig = false;
+let uitgifteBezig = false;
+
+async function naarPrismId() {
+  if (uitgifteBezig || navigatieNaarIdBezig) return;
+  const knop = document.getElementById('naar-id');
+  const fout = document.getElementById('naar-id-fout');
+  fout.textContent = '';
+  const sessieId = sessionStorage.getItem('pp_sessie');
+  if (!sessieId) { fout.textContent = NAAR_ID_FOUT; return; }
+  uitgifteBezig = true;
+  knop.disabled = true;
+  let token = null;
+  try {
+    const r = await fetch(BRUG_UITGIFTE_PAD, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ sessieId }), cache: 'no-store', redirect: 'error'
+    });
+    if (r.status === 200) {
+      const d = await r.json();
+      if (d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === 1
+          && typeof d.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(d.token)) token = d.token;
+    }
+  } catch(e) { token = null; }
+  uitgifteBezig = false;
+  if (token === null) { fout.textContent = NAAR_ID_FOUT; knop.disabled = false; return; }
+  navigatieNaarIdBezig = true;
+  window.location.href = ID_HOST_URL + '#t=' + token;
+}
+
+document.getElementById('naar-id').addEventListener('click', naarPrismId);
+
+// Back from the id host out of the back/forward cache: the jump is over, so the normal behaviour applies again.
+window.addEventListener('pageshow', e => {
+  if (e.persisted && navigatieNaarIdBezig) {
+    navigatieNaarIdBezig = false;
+    document.getElementById('naar-id').disabled = false;
+  }
+});
+
+window.addEventListener('beforeunload', e => { if (navigatieNaarIdBezig) return; e.preventDefault(); e.returnValue = ''; });
+
+window.addEventListener('pagehide', () => {
+  if (navigatieNaarIdBezig) return;
+  const sessieId = sessionStorage.getItem('pp_sessie');
+  if (sessieId) {
+    navigator.sendBeacon('/api/logout', new Blob(
+      [JSON.stringify({ sessieId })], { type: 'application/json' }
+    ));
+  }
+});
+
+checkSessie();
+
+    </script>
+
+</body>
+
+</html>

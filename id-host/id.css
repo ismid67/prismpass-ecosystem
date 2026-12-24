@@ -1,0 +1,17 @@
+:root { color-scheme: light dark; --tekst: #1a1a1a; --achter: #ffffff; --rand: #d0d0d0; --knop: #1a1a1a; --knoptekst: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { --tekst: #ececec; --achter: #141414; --rand: #3a3a3a; --knop: #ececec; --knoptekst: #141414; }
+}
+body { margin: 0; background: var(--achter); color: var(--tekst); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 16px; }
+h2 { font-size: 16px; margin: 20px 0 6px; }
+p { font-size: 15px; line-height: 1.55; margin: 0 0 12px; }
+section { border: 1px solid var(--rand); border-radius: 10px; padding: 16px; }
+button { margin-top: 12px; font-size: 16px; padding: 12px 20px; border: 0; border-radius: 8px; background: var(--knop); color: var(--knoptekst); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.keuze-uitleg { margin: 0 0 6px; }
+#regel-verder { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rand); }
+#claim button { margin-right: 8px; }
+#uitkomst { margin-top: 16px; font-weight: 600; }
+[hidden] { display: none !important; }

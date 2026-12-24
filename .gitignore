@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit an .env file. The example file with names only is kept.
+.env
+*.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Circuit build output (circom and snarkjs). The delivered .wasm and .zkey files
+# in a-server/public/zk/ and id-host/zk/ are not build output here and are kept.
+*.r1cs
+*.sym
+*_js/
+*_cpp/
+*.wtns
+witness*.json

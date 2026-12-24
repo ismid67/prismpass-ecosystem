@@ -1,0 +1,22 @@
+.blok { margin-top: 16px; }
+.blok h2 { margin-top: 0; }
+.blok p:last-child { margin-bottom: 0; }
+.knoppen button { margin-right: 12px; min-width: 72px; }
+.veld label { display: block; margin-bottom: 6px; }
+.veld input { font-size: 16px; padding: 10px 12px; width: 8em; border: 1px solid var(--rand); border-radius: 8px; background: var(--achter); color: var(--tekst); }
+.antwoord { margin-top: 16px; padding: 12px 14px; border: 2px solid var(--rand); border-left-width: 6px; border-radius: 8px; scroll-margin: 16px; }
+.antwoord p { margin: 0 0 8px; }
+.antwoord p:last-child { margin-bottom: 0; }
+.antwoord p:empty { display: none; }
+.antwoord-ja { border-color: #2e8b57; }
+.antwoord-niet { border-color: #c0504d; }
+.antwoord-let-op { border-color: #b8860b; }
+#antwoord-bezig, .antwoord-regel { font-weight: 600; }
+#antwoord-teken:not(:empty) { margin-right: 8px; font-size: 18px; }
+#uitleg { margin-top: 16px; }
+#tijd-balk { display: block; width: 100%; max-width: 24em; height: 10px; }
+#koppeling { margin: 8px 0 16px; font-weight: 600; }
+#tijd { margin: 8px 0 16px; }
+a { color: inherit; }
+.alleen-schermlezer { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { #tijd, #tijd-tekst, #tijd-balk { animation: none; transition: none; } }

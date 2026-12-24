@@ -1,0 +1,11 @@
+Documentation licence
+
+The documents in this repository (README.md, SECURITY.md, THIRD_PARTY_NOTICES.md, LIVE-HASHES.md and other
+text documents that are not code) are licensed under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0), by I. Smid-Woelders.
+
+Licence summary: https://creativecommons.org/licenses/by/4.0/
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Code, circuits and scripts are licensed separately under GPL-3.0-only (see LICENSE). Third-party parts keep
+their own licences (see THIRD_PARTY_NOTICES.md).

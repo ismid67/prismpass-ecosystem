@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>PrismID demo</title>
+<script src="/id.js"></script>
+<link rel="stylesheet" href="/id.css">
+</head>
+<body>
+<main>
+<h1>PrismID demo</h1>
+<section id="claim" hidden>
+<p id="regel1">You are about to complete one step on this device for the built-in demo service “<span id="dienst"></span>”.</p>
+<p id="regel2">Your device will ask you to confirm with your passkey. A zero-knowledge proof is then created on this device, and the server checks the passkey step and the proof. Your passkey never leaves this device.</p>
+<h2>Not shown in this demo</h2>
+<p id="regel3">A signed result that a third party can check. A real service: the demo service is built in.</p>
+<p id="regel-verder" class="keuze-uitleg"><strong>Confirm without age check:</strong> one passkey step, no age question.</p>
+<p id="regel-leeftijd" class="keuze-uitleg"><strong>Prove your age (18+):</strong> opens the age check.</p>
+<button id="verder" type="button">Confirm without age check</button>
+<button id="naar-leeftijd" type="button">Prove your age (18+)</button>
+</section>
+<p id="uitkomst" role="status"></p>
+</main>
+</body>
+</html>

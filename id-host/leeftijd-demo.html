@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>PrismID demo</title>
+<script src="/leeftijd-demo.js" integrity="sha256-bt0iea5bePQrhPaNTrLn1gAU0TJbAXZ/fej2ceQeWxU="></script>
+<link rel="stylesheet" href="/id.css">
+<link rel="stylesheet" href="/leeftijd-demo.css">
+</head>
+<body>
+<main>
+<h1>PrismID demo</h1>
+<p id="regel-drempel">In this demo the limit is 19 or older, because only the year is used in the calculation.</p>
+<section id="tijd" hidden>
+<p id="tijd-tekst"></p>
+<progress id="tijd-balk" max="50" value="50" aria-hidden="true"></progress>
+</section>
+<p id="tijd-melding" class="alleen-schermlezer" aria-live="polite"></p>
+<section id="koppeling" hidden>
+<p id="koppeling-tekst"></p>
+<p><a id="naar-profiel" href="https://prismpass.nl/profiel.html" rel="noopener noreferrer">Go to your profile</a></p>
+</section>
+<p id="passkey-uitleg">You choose the age yourself. With your passkey you confirm that you are doing this yourself. In this demo you are the source: nobody checks whether the age is correct.</p>
+<section id="blok-snel" class="blok" aria-labelledby="kop-snel">
+<h2 id="kop-snel">Quick try</h2>
+<p>Choose an age. The answer appears directly below.</p>
+<div class="knoppen">
+<button id="knop-17" type="button">17</button>
+<button id="knop-19" type="button">19</button>
+</div>
+<div id="plek-snel" role="status" aria-atomic="true"></div>
+</section>
+<section id="blok-zelf" class="blok" aria-labelledby="kop-zelf">
+<h2 id="kop-zelf">Enter an age yourself</h2>
+<p>Enter an age and press Check.</p>
+<p class="veld"><label for="leeftijd">Age</label>
+<input id="leeftijd" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="40">
+<button id="knop-vrij" type="button">Check</button></p>
+<div id="plek-zelf" role="status" aria-atomic="true"></div>
+</section>
+<section id="blok-vals" class="blok" aria-labelledby="kop-vals">
+<h2 id="kop-vals">Forged proof</h2>
+<p>This button deliberately sends a damaged proof. PrismID is expected to reject it. You do not need to enter anything.</p>
+<p><button id="knop-vals" type="button">Send forged proof</button></p>
+<div id="plek-vals" role="status" aria-atomic="true"></div>
+</section>
+<div id="antwoord" class="antwoord" hidden>
+<p id="antwoord-bezig"></p>
+<p id="voortgang"></p>
+<p class="antwoord-regel"><span id="antwoord-teken" aria-hidden="true"></span><span id="resultaat"></span></p>
+<p id="resultaat-toelichting"></p>
+<p id="antwoord-gebruikt" hidden><span id="antwoord-gebruikt-tekst"></span> <a href="https://prismpass.nl/profiel.html" rel="noopener noreferrer">Go to your profile</a></p>
+</div>
+<section id="uitleg" hidden>
+<p>Yes means that the proof is correct, not that someone really is that age.</p>
+<p>Not confirmed means that no proof could be made. It is not proof of “too young”. The demo only uses the year, not the birthday. That is why 18 also gives “not confirmed” here.</p>
+<p>In production, a trusted source (for example a municipality or a bank; only an example, no party has been agreed) confirms the age, not the user. In the current design, that source knows your year of birth and your account identifier (the code that belongs to your PrismPass account), and uses them to make the derived code that goes on the list.</p>
+<p>In this demo, the demo source only sees that derived code, not your age and not your account identifier.</p>
+<p>The list is not signed and the circuit has not been externally reviewed.</p>
+<p>A yes comes from PrismID, not from this browser.</p>
+</section>
+</main>
+</body>
+</html>

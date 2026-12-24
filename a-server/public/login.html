@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrismPass — Log in</title>
+<script src="/simplewebauthn.min.js"></script>
+<script src="/snarkjs.min.js"></script>
+
+<link rel="stylesheet" href="/prismpass.css">
+</head>
+<body>
+
+<header class="pp-header">
+  <div class="pp-header__inner">
+    <span class="pp-logo">PrismPass</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- SCHERM: LOGIN — verplaatst uit inlog.html (Stap 1, bestandsscheiding) -->
+<div class="scherm actief" id="s-login">
+  <p id="uitleg-boven" style="font-size:12px;color:var(--pp-grey-2);line-height:1.5;margin:0 0 12px">Logging in takes two steps. First your device confirms it is you, then you hold your NFC tag to your phone. Both are needed.</p>
+  <div class="login-kaart actief-stap" id="stap1-kaart">
+    <div class="login-kaart-header">
+      <div class="stap-badge actief" id="badge1">1</div>
+      <h3>Verification</h3>
+    </div>
+    <button class="btn-primair" id="btn-biometrie" onclick="loginBiometrie()">Confirm →</button>
+    <button class="btn-primair" id="btn-discoverable" style="display:none" onclick="loginDiscoverableKlik()">Log in with passkey →</button>
+    <div id="biometrie-status" style="margin-top:12px"></div>
+  </div>
+  <div id="uitleg-stap1" style="font-size:12px;color:var(--pp-grey-2);line-height:1.5;margin:8px 0 16px">When you tap the button, your browser asks your device to confirm it is you, using the method you have set up (for example Face ID or a fingerprint). Your device then signs a one-time challenge from the server, and the server checks that signature. Your face or fingerprint never leaves your device.<details id="uitleg-server" style="display:inline"><summary style="display:inline;cursor:pointer;font-weight:700">*</summary><span style="display:block;margin:6px 0">* What the server does see: a commitment (a code that identifies your profile), the signed answer from your device (including whether your device verified you, but not how), the ID of your NFC tag, one-time codes and timestamps, a zero-knowledge proof, and the technical details any website sees, such as your IP address. The server does not receive your face, your fingerprint or your device passcode.</span></details> Some devices may ask you to confirm a second time.</div>
+
+  <div class="login-kaart gedaan" id="stap2-kaart">
+    <div class="login-kaart-header">
+      <div class="stap-badge" id="badge2">2</div>
+      <h3 id="stap2-titel">Place NFC tag</h3>
+    </div>
+
+    <!-- VOORKANT fase 2: begroeting uit het lokale profiel (bijnaam, woonplaats); alleen tekst, nooit HTML -->
+    <p id="profiel-groet" style="display:none;font-size:16px;font-weight:700;margin:0 0 10px"></p>
+
+        <!-- Directe NFC-instructie (alle apparaten) -->
+    <div id="stap2-desktop">
+    <p>Hold <strong>the top of your iPhone</strong> against your NFC tag. iOS shows a banner at the top; <strong>tap that banner</strong> to complete the login.</p>
+    <div style="display:flex;flex-direction:column;align-items:center;margin:16px 0;gap:12px;">
+        <div style="width:72px;height:72px;border-radius:50%;border:2px solid var(--pp-grey-5);display:flex;align-items:center;justify-content:center;font-size:32px;animation:pulse 2s infinite;">&#x1F4F3;</div>
+        <div class="timer-balk" style="max-width:200px"><div class="timer-voortgang" id="timer-voortgang" style="width:100%"></div></div>
+    </div>
+    </div>
+
+    <!-- Mobiel: directe NFC-instructie -->
+    <div id="stap2-mobiel" style="display:none">
+      <p>Hold <strong>the top of your iPhone</strong> against your NFC tag. iOS shows a banner at the top; <strong>tap that banner</strong> to complete the login.</p>
+      <div style="display:flex;flex-direction:column;align-items:center;margin:16px 0;gap:12px;">
+        <div style="width:72px;height:72px;border-radius:50%;border:2px solid var(--pp-grey-5);display:flex;align-items:center;justify-content:center;font-size:32px;animation:pulse 2s infinite;">&#x1F4F3;</div>
+        <div class="timer-balk" style="max-width:200px"><div class="timer-voortgang" id="timer-voortgang-mob" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <div id="nonce-status" style="margin-top:12px;font-family:var(--pp-mono);font-size:12px;color:var(--pp-grey-3)"></div>
+
+    <!-- Temporary panel: ZKP proof generation (w_verificatie.circom). The proof is checked locally
+         and also sent to /api/zkp/verifieer-login (see testWVerificatieBewijs). -->
+    <div id="wverif-status" style="display:none;margin-top:12px;padding:10px 14px;background:#eef6ff;border:1px solid #b5d4f4;border-left:4px solid #1565c0;font-family:var(--pp-mono);font-size:11px;color:#1565c0;line-height:1.6;word-break:break-all;"></div>
+  </div>
+  <p id="uitleg-stap2" style="font-size:12px;color:var(--pp-grey-2);line-height:1.5;margin:8px 0 16px">The page shows a one-time code that belongs to this login. When you hold your phone to the tag, the tag opens a link that tells the server this tag was tapped for this login. This page notices it and takes you to your profile. If nothing happens within a short time, the code expires and you can try again.</p>
+
+  <button class="btn-tekst" onclick="window.location.href='/login.html'">Cancel</button>
+
+  <p>New users: the link to couple an NTAG is tap.prismpass.nl. During this PoC phase it is available to a select group of users only.</p>
+  <p data-temp="until-public-opening">Interested? A contact form will appear here when the public opening starts. Until then, this step is not open to the public.</p>
+</div>
+
+<!-- SCHERM: NIET HERKEND — nieuw (Stap 1, bestandsscheiding).
+     Getoond wanneer probeerDiscoverable() een 404 (Onbekend account) van
+     discoverable-verifieer terugkrijgt, of wanneer er op dit apparaat geen
+     enkele bruikbare passkey is. Blijft onderdeel van login.html — geen
+     aparte pagina, geen nieuwe route. -->
+<div class="scherm" id="s-niet-herkend">
+  <div style="border:1px solid var(--pp-grey-5);padding:24px;">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:10px">No account recognized on this device</h2>
+    <p style="font-size:13px;color:var(--pp-grey-2);line-height:1.6;margin-bottom:16px">No local profile was found, and this device has no passkey that belongs to an existing PrismPass account. Have you not created an account here yet?</p>
+    <button class="btn-sec" onclick="window.location.href='/login.html'">Back</button>
+  </div>
+</div>
+
+<!-- SCHERM: BEVEILIGD — tijdelijke overgangstoestand, geen zelfstandige
+     post-loginbestemming (zie het ontwerp van de bestandsscheiding,
+     Deel 1, punt 1). Bij een geslaagde wearable-tik
+     stuurt startNonceFlow() zelf door naar /profiel.html; navigatieNaarProfielBezig
+     voorkomt hier een race met die redirect. -->
+<div class="scherm" id="s-beveiligd">
+  <div style="border:2px solid var(--pp-black);padding:28px;margin-bottom:16px;">
+    <h2 id="welkom-naam" style="font-size:22px;font-weight:700;margin-bottom:6px"></h2>
+    <p id="welkom-sub" style="font-size:13px;color:var(--pp-grey-2);margin-bottom:20px"></p>
+    <button class="btn-sec" onclick="logout()">Log out</button>
+  </div>
+  <div style="border:1px solid var(--pp-grey-5);padding:24px;margin-bottom:14px;">
+    <div style="font-family:var(--pp-mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--pp-grey-3);margin-bottom:14px">Your profile</div>
+    <div class="info-tabel">
+      <div class="info-rij"><span class="info-lbl">Nickname</span><span class="info-val ja" id="toon-bijnaam"></span></div>
+      <div class="info-rij"><span class="info-lbl">City</span><span class="info-val ja" id="toon-stad"></span></div>
+      <div class="info-rij"><span class="info-lbl">Commitment</span><span class="info-val ja" id="toon-comm"></span></div>
+      <div class="info-rij"><span class="info-lbl">Session ID</span><span class="info-val ja" id="toon-sessie"></span></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script src="/webauthn-crypto.js"></script>
+<script>
+const OPSLAG_KEY = 'pp_profiel';
+let huidigeSessie = null;
+let huidigNonce   = null;
+let huidigTagId   = null;
+let huidigPoseidonC = null; // C = poseidon_c, teruggegeven door login-complete
+let pollInterval  = null;
+let timerInterval = null;
+let laatsteWPrfOutput = null; // 32-byte PRF-uitkomst van de laatste login — nooit opgeslagen, nooit gelogd, nooit verstuurd
+let navigatieNaarProfielBezig = false;
+// Tikpagina (keuze 3): na "Time expired" of "Nonce expired" één keer, na een pauze, terug naar
+// de loginpagina; nooit als de tik al gelukt is (navigatie naar het profiel loopt).
+let terugNaarLoginTimer = null;
+function terugNaarLoginNaPauze() {
+  if (terugNaarLoginTimer !== null || navigatieNaarProfielBezig) return;
+  terugNaarLoginTimer = setTimeout(() => {
+    if (navigatieNaarProfielBezig) return;
+    window.location.href = '/login.html';
+  }, 3000);
+}
+
+// ── W-PRF: bronwaarde voor het driehoek-circuit (G = Poseidon(W, N)) ─────────
+// Losstaand van blackbox's pp_blackbox_credential/prfSalt (domeinscheiding —
+// sectie 6.2): eigen credential-koppeling, eigen salt, eigen opslagsleutel.
+const W_PRF_KEY = 'pp_w_prf_credential';
+
+function wPrfToBase64(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+}
+function wPrfFromBase64(b64) {
+  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+}
+function opslaanWPrfCredential(credentialIdB64url, prfSalt) {
+  localStorage.setItem(W_PRF_KEY, JSON.stringify({
+    credentialId: credentialIdB64url,
+    prfSalt: wPrfToBase64(prfSalt),
+  }));
+}
+function laadWPrfCredential() {
+  const raw = localStorage.getItem(W_PRF_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return {
+      credentialId: SimpleWebAuthnBrowser.base64URLStringToBuffer(parsed.credentialId),
+      credentialIdB64url: parsed.credentialId,
+      prfSalt: wPrfFromBase64(parsed.prfSalt),
+    };
+  } catch(e) { return null; }
+}
+
+// ── Login-only veldelement-helpers (G-circuit) ──────────────────────────────
+// N2 = sessie-nonce: 8 bytes/64 bits (crypto.randomBytes(8) in index.mjs),
+// komt hier als hex-string binnen (huidigNonce) — geen truncatie nodig,
+// 64 bits past ruim binnen 253 bits (zie w-n-conversie.js, nNaarVeldelement).
+function nonceNaarVeldelement(nonceHex) {
+  return BigInt('0x' + nonceHex).toString(10);
+}
+
+// server_random komt als hex-string binnen (huidigNonce) — HKDF-salt heeft
+// bytes nodig, niet een BigInt.
+function hexNaarBytes(hex) {
+  const schoon = hex.length % 2 ? '0' + hex : hex;
+  const bytes = new Uint8Array(schoon.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(schoon.substr(i * 2, 2), 16);
+  return bytes;
+}
+
+// Generalisatie van het deriveKeyBrowser()-patroon in blackbox-webauthn-bridge.js
+// (prismshop, HKDF-SHA-256 via crypto.subtle) — daar hardcoded lege salt,
+// hier met instelbare salt (=server_random bytes) t.b.v. Model C se N_G-formule.
+async function hkdfSha256(ikmBytes, saltBytes, infoStr, lengteBytes) {
+  const keyMaterial = await crypto.subtle.importKey('raw', ikmBytes, { name: 'HKDF' }, false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: saltBytes, info: new TextEncoder().encode(infoStr) },
+    keyMaterial,
+    lengteBytes * 8,
+  );
+  return new Uint8Array(bits);
+}
+
+// N_G: zelfde 253-bit-truncatie als W/N1 (uit webauthn-crypto.js), hier op de
+// HKDF-outputbytes toegepast i.p.v. op WebAuthn-PRF-bytes.
+function nGNaarVeldelement(nGBytes) {
+  return (bytesNaarBigIntBigEndian(nGBytes) & MASKER_253_BIT).toString(10);
+}
+
+function toonScherm(id) {
+  document.querySelectorAll('.scherm').forEach(s => s.classList.remove('actief'));
+  document.getElementById(id).classList.add('actief');
+}
+function laadProfiel() {
+  try { return JSON.parse(localStorage.getItem(OPSLAG_KEY)) || null; } catch(e) { return null; }
+}
+
+// VOORKANT (fase 1): start.html bewaart bijnaam en woonplaats lokaal als pp_voorprofiel. Na de eerste
+// geslaagde discoverable-login kent de browser de commitment (uit het antwoord van de server) en wordt daar
+// pp_profiel van gemaakt, zodat "Hallo <bijnaam>" en profiel.html werken. Een bestaand profiel wordt nooit
+// overschreven; het voorprofiel verloopt na 24 uur; een fout hier blokkeert de login nooit. De server ziet niets.
+const VOORPROFIEL_KEY = 'pp_voorprofiel';
+const VOORPROFIEL_MAX_MS = 24 * 60 * 60 * 1000;
+function neemVoorprofielOver(commitment) {
+  try {
+    if (laadProfiel()) return;
+    if (typeof commitment !== 'string' || !/^[0-9a-f]{16}$/.test(commitment)) return;
+    const v = JSON.parse(localStorage.getItem(VOORPROFIEL_KEY));
+    if (!v || typeof v.bijnaam !== 'string' || !v.bijnaam.trim() || !(Date.now() - Number(v.tijd) <= VOORPROFIEL_MAX_MS)) {
+      if (v) localStorage.removeItem(VOORPROFIEL_KEY);
+      return;
+    }
+    localStorage.setItem(OPSLAG_KEY, JSON.stringify({
+      bijnaam: v.bijnaam.slice(0, 40),
+      stad: typeof v.woonplaats === 'string' ? v.woonplaats.slice(0, 40) : '',
+      commitment
+    }));
+    localStorage.removeItem(VOORPROFIEL_KEY);
+  } catch (e) { /* nooit de login blokkeren */ }
+}
+
+// ── Startvolgorde (was naarLogin() in inlog.html) ───────────────────────────
+// Lokaal profiel eerst; geen profiel → discoverable-poging (herstelpad
+// zonder lokaal profiel/localStorage). Zie het ontwerp van de
+// bestandsscheiding, Deel 2, Stap 5.
+function start() {
+  const profiel = laadProfiel();
+  if (!profiel) { toonDiscoverableKnop(); return; }
+  resetLogin();
+  toonScherm('s-login');
+}
+
+function resetLogin() {
+  document.getElementById('stap1-kaart').className = 'login-kaart actief-stap';
+  document.getElementById('stap2-kaart').className = 'login-kaart gedaan';
+  document.getElementById('badge1').className = 'stap-badge actief';
+  document.getElementById('badge2').className = 'stap-badge';
+  document.getElementById('btn-biometrie').style.display = '';
+  document.getElementById('btn-biometrie').disabled = false;
+  document.getElementById('biometrie-status').innerHTML = '';
+  document.getElementById('nonce-status').textContent = '';
+  huidigeSessie = null; huidigNonce = null;
+  if (pollInterval) clearInterval(pollInterval);
+  if (timerInterval) clearInterval(timerInterval);
+}
+
+// ── Login stap 1: biometrie ──────────────────────────────────────────────────
+async function loginBiometrie() {
+  const profiel = laadProfiel();
+  if (!profiel) { alert('No profile found. Create an account first.'); return; }
+  document.getElementById('btn-biometrie').disabled = true;
+  zetBiometrieStatus('bezig', 'Starting verification…');
+  try {
+    const r1 = await fetch('/api/webauthn/login-begin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ commitment: profiel.commitment }) });
+    if (!r1.ok) { const e = await r1.json(); zetBiometrieStatus('fout', e.error||'Unknown account'); document.getElementById('btn-biometrie').disabled=false; return; }
+    const { options } = await r1.json();
+    zetBiometrieStatus('bezig', 'Waiting for verification…');
+    const assertResp = await SimpleWebAuthnBrowser.startAuthentication({ optionsJSON: options });
+    zetBiometrieStatus('bezig', 'Verifying signature…');
+    const r2 = await fetch('/api/webauthn/login-complete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ commitment: profiel.commitment, response: assertResp }) });
+    if (!r2.ok) { const e = await r2.json(); zetBiometrieStatus('fout', e.error||'Verification failed'); document.getElementById('btn-biometrie').disabled=false; return; }
+    const data = await r2.json();
+    huidigeSessie = data.sessieId;
+    huidigTagId = data.tagId || null;
+    huidigPoseidonC = data.poseidonC || null;
+    // W-bronwaarde: bij een geslaagde login, PRF-uitkomst opvragen via de bij
+    // registratie opgeslagen salt. Aparte ceremonie/prompt, geen invloed op
+    // de al voltooide login-verificatie hierboven. Mislukt dit (geen opgeslagen
+    // W-credential, PRF niet ondersteund, gebruiker annuleert) dan gaat de
+    // driehoek-login gewoon door zoals voorheen — geen blokkade.
+    // Stap 3b: server-salt heeft onvoorwaardelijk voorrang;
+    // credentialId komt dan uit de zojuist voltooide ceremonie zelf, nooit
+    // uit localStorage. Alleen bij data.wPrfSalt === null valt dit terug op
+    // de legacy-localStorage-koppeling, en ook dan alleen als de opgeslagen
+    // credentialId exact overeenkomt met assertResp.rawId. Een aanwezig maar
+    // ongeldig-gevormd salt valt nooit stil terug op localStorage.
+    const WPRF_SALT_HEX_REGEX = /^[0-9a-f]{64}$/;
+    let credentialIdVoorPrf = null;
+    let prfSaltVoorPrf = null;
+    if (typeof data.wPrfSalt === 'string' && WPRF_SALT_HEX_REGEX.test(data.wPrfSalt)) {
+      credentialIdVoorPrf = SimpleWebAuthnBrowser.base64URLStringToBuffer(assertResp.rawId);
+      prfSaltVoorPrf = wPrfHexNaarBytes(data.wPrfSalt);
+    } else if (data.wPrfSalt === null) {
+      const wPrfCred = laadWPrfCredential();
+      if (wPrfCred && wPrfCred.credentialIdB64url === assertResp.rawId) {
+        credentialIdVoorPrf = wPrfCred.credentialId;
+        prfSaltVoorPrf = wPrfCred.prfSalt;
+      }
+    }
+    if (credentialIdVoorPrf && prfSaltVoorPrf) {
+      try {
+        laatsteWPrfOutput = await haalWPrfOutput(credentialIdVoorPrf, prfSaltVoorPrf);
+      } catch(e) {
+        laatsteWPrfOutput = null;
+      }
+    }
+    zetBiometrieStatus('klaar', 'Passkey authentication confirmed ✓');
+    document.getElementById('stap1-kaart').className = 'login-kaart gedaan';
+    document.getElementById('badge1').className = 'stap-badge klaar';
+    document.getElementById('stap2-kaart').className = 'login-kaart actief-stap';
+    document.getElementById('badge2').className = 'stap-badge actief';
+    await startNonceFlow();
+  } catch(e) {
+    zetBiometrieStatus('fout', 'Failed: ' + e.message);
+    document.getElementById('btn-biometrie').disabled = false;
+  }
+}
+
+// ── Discoverable login (herstelpad zonder lokaal profiel) ───────────────────
+// Nieuw voor login.html (Stap 1, bestandsscheiding, zie
+// StubContract-ontwerp Deel 2 Stap 5) — roept de al bestaande, live
+// serverroutes /api/webauthn/discoverable-begin en -verifieer aan
+// (index.mjs:1010/1026, ongewijzigd, apart getest in Stap 3/5). Zelfde
+// afhandeling na een geslaagde assertie als loginBiometrie() hierboven
+// (sessie/tagId/poseidonC zetten, W-PRF ophalen, startNonceFlow), zodat de
+// wearable/ZKP-flow identiek verder loopt ongeacht welk pad de gebruiker
+// hier bracht. Geen allowCredentials → browser toont de systeem-passkey-
+// picker; een NotAllowedError (geen bruikbare passkey op dit apparaat) en
+// een 404 van discoverable-verifieer (onbekende commitment) landen allebei
+// op de "niet herkend"-state.
+//
+// LOGIN-FIX (venster 2): de passkey-poging startte automatisch bij het laden van de pagina. Op de iPhone
+// (Safari) kwam het verzoek discoverable-begin wel aan (200) maar nooit discoverable-verifieer: de browser weigerde de
+// poging zonder tik van de gebruiker, en het catch-blok toonde dat als "Geen account herkend". Nu: de opties worden bij
+// het laden alvast opgehaald, de poging start pas bij een tik op de knop, direct (geen await ervoor), en alleen een
+// echte 404 van discoverable-verifieer geldt als "niet herkend". De serverroutes zijn ongewijzigd.
+let discoverableVooraf = null;
+const DISCOVERABLE_VERS_MS = 120000;
+async function haalDiscoverableVooraf() {
+  try {
+    const r = await fetch('/api/webauthn/discoverable-begin', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+    if (!r.ok) throw new Error('begin ' + r.status);
+    const { discoverableToken, options } = await r.json();
+    discoverableVooraf = { discoverableToken, options, tijd: Date.now() };
+    return true;
+  } catch (e) { discoverableVooraf = null; return false; }
+}
+function herstelDiscoverableKnop() {
+  const k = document.getElementById('btn-discoverable');
+  if (k) { k.style.display = ''; k.disabled = false; }
+  haalDiscoverableVooraf();
+}
+function toonDiscoverableKnop() {
+  toonScherm('s-login');
+  document.getElementById('btn-biometrie').style.display = 'none';
+  zetBiometrieStatus('bezig', 'Tap the button and choose your passkey.');
+  herstelDiscoverableKnop();
+}
+function loginDiscoverableKlik() {
+  const v = discoverableVooraf;
+  if (!v || Date.now() - v.tijd > DISCOVERABLE_VERS_MS) {
+    // Geen verse opties: eerst ophalen en de gebruiker opnieuw laten tikken (nooit een await vóór startAuthentication).
+    zetBiometrieStatus('bezig', 'Loading… then tap the button again.');
+    haalDiscoverableVooraf().then(ok => zetBiometrieStatus(ok ? 'bezig' : 'fout',
+      ok ? 'Ready. Tap the button.' : 'Connection to PrismPass failed. Reload the page.'));
+    return;
+  }
+  discoverableVooraf = null;
+  document.getElementById('btn-discoverable').disabled = true;
+  probeerDiscoverable(v);
+}
+async function probeerDiscoverable(vooraf) {
+  toonScherm('s-login');
+  document.getElementById('btn-biometrie').style.display = 'none';
+  zetBiometrieStatus('bezig', 'Choosing passkey…');
+  let assertieKlaar = false;
+  try {
+    const { discoverableToken, options } = vooraf;
+    const assertResp = await SimpleWebAuthnBrowser.startAuthentication({ optionsJSON: options });
+    assertieKlaar = true;
+    zetBiometrieStatus('bezig', 'Verifying signature…');
+    const r2 = await fetch('/api/webauthn/discoverable-verifieer', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ discoverableToken, response: assertResp }) });
+    if (r2.status === 404) { toonNietHerkend(); return; }
+    if (!r2.ok) {
+      const e = await r2.json().catch(() => ({}));
+      zetBiometrieStatus('fout', e.error || 'Verification failed');
+      herstelDiscoverableKnop();
+      return;
+    }
+    const data = await r2.json();
+    neemVoorprofielOver(data.commitment);
+    huidigeSessie = data.sessieId;
+    huidigTagId = data.tagId || null;
+    huidigPoseidonC = data.poseidonC || null;
+    // Stap 3b: zelfde bronprioriteit als in loginBiometrie()
+    // hierboven — server-salt eerst, legacy-localStorage alleen als fallback
+    // met credentialId-match, geen stille terugval bij een ongeldig formaat.
+    const WPRF_SALT_HEX_REGEX = /^[0-9a-f]{64}$/;
+    let credentialIdVoorPrf = null;
+    let prfSaltVoorPrf = null;
+    if (typeof data.wPrfSalt === 'string' && WPRF_SALT_HEX_REGEX.test(data.wPrfSalt)) {
+      credentialIdVoorPrf = SimpleWebAuthnBrowser.base64URLStringToBuffer(assertResp.rawId);
+      prfSaltVoorPrf = wPrfHexNaarBytes(data.wPrfSalt);
+    } else if (data.wPrfSalt === null) {
+      const wPrfCred = laadWPrfCredential();
+      if (wPrfCred && wPrfCred.credentialIdB64url === assertResp.rawId) {
+        credentialIdVoorPrf = wPrfCred.credentialId;
+        prfSaltVoorPrf = wPrfCred.prfSalt;
+      }
+    }
+    if (credentialIdVoorPrf && prfSaltVoorPrf) {
+      try {
+        laatsteWPrfOutput = await haalWPrfOutput(credentialIdVoorPrf, prfSaltVoorPrf);
+      } catch(e) {
+        laatsteWPrfOutput = null;
+      }
+    }
+    zetBiometrieStatus('klaar', 'Passkey authentication confirmed ✓');
+    document.getElementById('stap1-kaart').className = 'login-kaart gedaan';
+    document.getElementById('badge1').className = 'stap-badge klaar';
+    document.getElementById('stap2-kaart').className = 'login-kaart actief-stap';
+    document.getElementById('badge2').className = 'stap-badge actief';
+    await startNonceFlow();
+  } catch(e) {
+    // Een fout van de browser (NotAllowedError/AbortError: geannuleerd, geen gebaar, geen passkey) of van de verbinding
+    // is NIET "niet herkend": dat scherm is alleen voor een echte 404 van discoverable-verifieer (hierboven).
+    herstelDiscoverableKnop();
+    if (assertieKlaar) {
+      zetBiometrieStatus('fout', 'Login failed: ' + (e && e.message ? e.message : 'unknown error'));
+      return;
+    }
+    const naam = e && e.name;
+    if (naam === 'NotAllowedError' || naam === 'AbortError') {
+      zetBiometrieStatus('fout', 'Passkey choice cancelled or not allowed. Tap the button again.');
+    } else {
+      zetBiometrieStatus('fout', 'Choosing a passkey failed (' + (naam || 'error') + '). Tap the button again.');
+    }
+  }
+}
+
+function toonNietHerkend() {
+  if (pollInterval) clearInterval(pollInterval);
+  if (timerInterval) clearInterval(timerInterval);
+  toonScherm('s-niet-herkend');
+}
+
+function zetBiometrieStatus(staat, tekst) {
+  const el = document.getElementById('biometrie-status');
+  el.className = 'status-rij ' + staat;
+  el.innerHTML = '<div class="status-dot"></div>' + tekst;
+}
+
+// Detecteer mobiel (iPhone/Android)
+function isMobiel() {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+}
+
+// VOORKANT fase 2: toon welk profiel dit apparaat kent (alleen lokaal; er gaat niets naar de server). Geen profiel of een
+// leeg profiel: de regel blijft verborgen. De waarden komen alleen via textContent op de pagina.
+function toonProfielGroet() {
+  try {
+    const el = document.getElementById('profiel-groet');
+    const p = laadProfiel();
+    if (!el || !p || typeof p.bijnaam !== 'string' || !p.bijnaam.trim()) return;
+    const stad = typeof p.stad === 'string' ? p.stad.trim() : '';
+    el.textContent = 'Hello ' + p.bijnaam.trim().slice(0, 40) + (stad ? ', ' + stad.slice(0, 40) : '');
+    el.style.display = 'block';
+  } catch (e) { /* nooit de login blokkeren */ }
+}
+
+async function startNonceFlow() {
+  toonProfielGroet();
+  // A-pad: geen redirect_url meer. Die was alleen voor de relay (een oude host, uitgefaseerd);
+  // de login-tik op tap.prismpass.nl/tap antwoordt met een vaste pagina en deze tab ziet het resultaat via polling.
+  // Zo staat er ook geen sessieId meer in nonces.redirect_url.
+  const r = await fetch('/api/nonce-genereer?sessieId=' + huidigeSessie);
+  const { nonce, expires } = await r.json();
+  huidigNonce = nonce;
+
+  // W proof: fire-and-forget; the proof is sent to /api/zkp/verifieer-login. The rest of this
+  // function (timer/poll/NFC) does not wait for it.
+  testWVerificatieBewijs();
+  // G-verificatie-bewijs (4C): zelfde fire-and-forget-patroon, volledig
+  // onafhankelijk van testWVerificatieBewijs() hierboven — geen gedeelde
+  // state gewijzigd, geen invloed op de C-flow.
+  bereidGProofVoor();
+
+  localStorage.setItem('pp_nonce', nonce);
+  localStorage.setItem('pp_nonce_tijd', Date.now().toString());
+  localStorage.setItem('pp_nonce_eigen_sessie', 'ja');
+
+  document.getElementById('stap2-desktop').style.display = 'block';
+  document.getElementById('stap2-mobiel').style.display = 'none';
+  document.getElementById('nonce-status').textContent = 'Hold your NFC tag to your phone — iOS shows a banner at the top…';
+
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    const pct = Math.max(0, ((expires - Date.now()) / 120000) * 100);
+    const el = document.getElementById('timer-voortgang');
+    if (el) el.style.width = pct + '%';
+    if (pct === 0) {
+      clearInterval(timerInterval);
+      document.getElementById('nonce-status').textContent = 'Time expired — try again.';
+      if (pollInterval) clearInterval(pollInterval);
+      terugNaarLoginNaPauze();
+    }
+  }, 500);
+
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    try {
+      const s = await fetch('/api/nonce-status/' + nonce);
+      const st = await s.json();
+      if (st.ok) {
+        clearInterval(pollInterval); clearInterval(timerInterval);
+        sessionStorage.setItem('pp_sessie', huidigeSessie);
+        document.getElementById('nonce-status').textContent = 'Triangle complete — redirecting…';
+        navigatieNaarProfielBezig = true;
+        setTimeout(() => { window.location.href = '/profiel.html'; }, 800);
+      } else if (st.reden === 'Verlopen') {
+        clearInterval(pollInterval);
+        document.getElementById('nonce-status').textContent = 'Nonce expired — try again.';
+        terugNaarLoginNaPauze();
+      }
+    } catch(e) {}
+  }, 1500);
+}
+
+// ── W proof: ZKP proof generation in the browser ──
+// Proves knowledge of W such that Poseidon(W,N1)=C, with N2 as public binding
+// (zk/w_verificatie.circom). The proof is checked locally and sent to
+// /api/zkp/verifieer-login, which writes the outcome to the session gate.
+// Fire-and-forget: the page does not wait for the answer.
+async function testWVerificatieBewijs() {
+  const statusEl = document.getElementById('wverif-status');
+  if (!laatsteWPrfOutput || !huidigTagId || !huidigPoseidonC || !huidigNonce) {
+    console.log('[W-VERIFICATIE] Bewijs overgeslagen — niet alle gegevens beschikbaar:',
+      { heeftW: !!laatsteWPrfOutput, heeftN1: !!huidigTagId, heeftC: !!huidigPoseidonC, heeftN2: !!huidigNonce });
+    return;
+  }
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.textContent = '[W verification] Generating proof…';
+  }
+  try {
+    const wVeld  = wNaarVeldelement(laatsteWPrfOutput);
+    const n1Veld = tagIdNaarVeldelement(huidigTagId);
+    const n2Veld = nonceNaarVeldelement(huidigNonce);
+
+    const t0 = performance.now();
+    const { proof, publicSignals } = await snarkjs.groth16.fullProve(
+      { W: wVeld, N1: n1Veld, C: huidigPoseidonC, N2: n2Veld },
+      '/zk/w_verificatie.wasm',
+      '/zk/w_verificatie_final.zkey'
+    );
+    const genTijdMs = Math.round(performance.now() - t0);
+
+    console.log('[W-VERIFICATIE] Bewijs gegenereerd in', genTijdMs, 'ms');
+    console.log('[W-VERIFICATIE] proof:', proof);
+    console.log('[W-VERIFICATIE] publicSignals:', publicSignals);
+
+    // Ruwe tekst bewaard (i.p.v. meteen .json()) zodat exact dezelfde bytes
+    // die de server ook leest gehasht kunnen worden — zie vkeyHash hieronder.
+    const vKeyText = await (await fetch('/zk/w_verificatie_verification_key.json')).text();
+    const vKey = JSON.parse(vKeyText);
+    const t1 = performance.now();
+    const geldig = await snarkjs.groth16.verify(vKey, publicSignals, proof);
+    const verifTijdMs = Math.round(performance.now() - t1);
+
+    // Versie-binding: sha256 van hetzelfde verification-key-bestand dat
+    // index.mjs bij opstart hasht (W_VERIFICATIE_VKEY_HASH). Bewust dít
+    // bestand gehasht i.p.v. het .wasm/.zkey (proof-materiaal): de vkey is
+    // waar client én server elk hun eigen groth16.verify() tegen uitvoeren,
+    // dus is dit het meest directe kenmerk voor "draaien we tegen dezelfde
+    // circuit/trusted-setup-versie" — en de client haalde dit bestand toch
+    // al op voor de lokale verificatie hierboven, dus geen extra request.
+    let vkeyHash = null;
+    try {
+      const vKeyBytes = new TextEncoder().encode(vKeyText);
+      const digestBuf = await crypto.subtle.digest('SHA-256', vKeyBytes);
+      vkeyHash = Array.from(new Uint8Array(digestBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) {
+      console.log('[W-VERIFICATIE] vkeyHash berekenen mislukt (crypto.subtle vereist https):', e);
+    }
+
+    console.log('[W-VERIFICATIE] Lokale verificatie:', geldig ? 'GELDIG ✓' : 'ONGELDIG ✗', '(' + verifTijdMs + ' ms)');
+
+    if (statusEl) {
+      statusEl.innerHTML =
+        '[W verification: proof generated and checked locally]<br>' +
+        'Proof generated in ' + genTijdMs + ' ms<br>' +
+        'Local verification: ' + (geldig ? 'VALID ✓' : 'INVALID ✗') + ' (' + verifTijdMs + ' ms)<br>' +
+        'publicSignals: ' + JSON.stringify(publicSignals);
+    }
+
+    // Server-side verificatie: extra laag naast de bestaande login, geen
+    // vervanging. Fire-and-forget — het antwoord wordt alleen gelogd
+    // (index.mjs), verandert hier niets aan het scherm en blokkeert de
+    // bestaande login/NFC-flow op geen enkele manier. Expliciete 5s-timeout
+    // (AbortController): zonder die grens blijft een hangende serverrespons
+    // onzichtbaar stil — geen console-regel, geen foutmelding, terwijl het
+    // lijkt alsof deze diagnostiek gewoon draait.
+    const wverifServerController = new AbortController();
+    const wverifServerTimeout = setTimeout(() => wverifServerController.abort(), 5000);
+    fetch('/api/zkp/verifieer-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // genTijdMs/verifTijdMs zijn hierboven al berekend (performance.now())
+      // voor het lokale statuspaneel — hier alleen meegestuurd zodat de
+      // volledige timing in de serverlog terechtkomt i.p.v. alleen in deze
+      // browserconsole, zodat je niet steeds handmatig hoeft te verifiëren.
+      body: JSON.stringify({ sessieId: huidigeSessie, proof, publicSignals, vkeyHash, clientGenTijdMs: genTijdMs, clientVerifTijdMs: verifTijdMs }),
+      signal: wverifServerController.signal
+    }).then(r => r.json()).then(data => {
+      // 'geldig' | 'ongeldig' | 'malformed' — zie index.mjs: malformed is
+      // een integratiefout (verkeerde vorm/aantal signalen), geen
+      // crypto-mismatch, en wordt hier bewust niet als "ONGELDIG" gelogd.
+      const label = data.uitkomst === 'geldig' ? 'GELDIG ✓'
+        : data.uitkomst === 'ongeldig' ? 'ONGELDIG ✗'
+        : 'MALFORMED (integratiefout, geen crypto-mismatch) ⚠';
+      // vkeyMatch: true = client/server draaien tegen dezelfde vkey-bytes;
+      // false = echte versie-drift; null = server kon niet vergelijken
+      // (client stuurde geen vkeyHash mee, bv. crypto.subtle niet beschikbaar).
+      const vkeyLabel = data.vkeyMatch === true ? 'MATCH' : data.vkeyMatch === false ? 'MISMATCH ⚠⚠' : 'onbekend (geen vkeyHash verzonden)';
+      console.log('[W-VERIFICATIE] Server-side verificatie:', label, '| vkey-versie:', vkeyLabel);
+    }).catch(e => {
+      console.log('[W-VERIFICATIE] Server-side verificatie-aanroep mislukt of timeout (5s):', e.name === 'AbortError' ? 'TIMEOUT' : e);
+    }).finally(() => clearTimeout(wverifServerTimeout));
+  } catch(e) {
+    console.log('[W-VERIFICATIE] Bewijsgeneratie mislukt:', e);
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.textContent = '[W verification] Failed: ' + (e.message || e);
+    }
+  }
+}
+
+// ── G-verificatie: ZKP-bewijsgeneratie + serverbevestiging (4C+4D, live) ───
+// Bewijst kennis van W zodat Poseidon_tag2(W,N_G)=G, met X als publieke
+// sessiebinding (zk/w_verificatie_g.circom, DOMAIN_TAG_G=2). Net als
+// testWVerificatieBewijs() hierboven: fire-and-forget, geen koppeling aan de
+// bestaande login-afronding — alleen nu ook een serverbevestiging via het
+// zelfstandige /api/zkp/verifieer-g-endpoint (4D, los van C's endpoint/vlag).
+//
+// client_random: nieuw per-login, verlaat deze functie in geen enkele vorm —
+// alleen het HKDF-resultaat N_G (afgeleid, eenrichtingsfunctie) gaat verder.
+// Niet gelogd, niet in localStorage/sessionStorage, niet in een fetch-body.
+async function bereidGProofVoor() {
+  if (!laatsteWPrfOutput || !huidigNonce) {
+    console.log('[G-VERIFICATIE] Bewijs overgeslagen — niet alle gegevens beschikbaar:',
+      { heeftW: !!laatsteWPrfOutput, heeftServerRandom: !!huidigNonce });
+    return;
+  }
+  try {
+    const clientRandom = crypto.getRandomValues(new Uint8Array(32));
+    const serverRandomBytes = hexNaarBytes(huidigNonce);
+
+    const nGBytes = await hkdfSha256(clientRandom, serverRandomBytes, 'PrismPass-N_G-v1', 32);
+    const nGVeld = nGNaarVeldelement(nGBytes);
+
+    const wVeld = wNaarVeldelement(laatsteWPrfOutput);
+    const xVeld = nonceNaarVeldelement(huidigNonce);
+    const gVeld = poseidonGetagd(wVeld, nGVeld, 2n).toString(10);
+
+    const t0 = performance.now();
+    const { proof, publicSignals } = await snarkjs.groth16.fullProve(
+      { W: wVeld, N_G: nGVeld, G: gVeld, X: xVeld },
+      '/zk/w_verificatie_g.wasm',
+      '/zk/w_verificatie_g_final.zkey'
+    );
+    const genTijdMs = Math.round(performance.now() - t0);
+
+    const vKey = JSON.parse(await (await fetch('/zk/w_verificatie_g_verification_key.json')).text());
+    const geldig = await snarkjs.groth16.verify(vKey, publicSignals, proof);
+
+    console.log('[G-VERIFICATIE] Bewijs gegenereerd in', genTijdMs, 'ms — lokale verificatie:', geldig ? 'GELDIG ✓' : 'ONGELDIG ✗');
+    console.log('[G-VERIFICATIE] publicSignals (N_G, G, X):', publicSignals);
+    // client_random bewust NIET gelogd — zie toelichting bovenaan de functie.
+
+    // Server-side verificatie via het zelfstandige G-endpoint (4D) — zelfde
+    // fire-and-forget/5s-timeout-patroon als testWVerificatieBewijs() hierboven,
+    // eigen vlag (zkpGeconsumeerdG) dus geen interactie met de C-consumptie.
+    const gVerifController = new AbortController();
+    const gVerifTimeout = setTimeout(() => gVerifController.abort(), 5000);
+    fetch('/api/zkp/verifieer-g', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessieId: huidigeSessie, proof, publicSignals }),
+      signal: gVerifController.signal
+    }).then(r => r.json()).then(data => {
+      const label = data.uitkomst === 'geldig' ? 'GELDIG ✓'
+        : data.uitkomst === 'ongeldig' ? 'ONGELDIG ✗'
+        : data.uitkomst === 'g_al_gebruikt' ? 'AL GEBRUIKT (replay)'
+        : 'MALFORMED (integratiefout, geen crypto-mismatch) ⚠';
+      console.log('[G-VERIFICATIE] Server-side verificatie:', label);
+    }).catch(e => {
+      console.log('[G-VERIFICATIE] Server-side verificatie-aanroep mislukt of timeout (5s):', e.name === 'AbortError' ? 'TIMEOUT' : e);
+    }).finally(() => clearTimeout(gVerifTimeout));
+  } catch(e) {
+    console.log('[G-VERIFICATIE] Bewijsgeneratie mislukt:', e);
+  }
+}
+
+// ── Beveiligd ────────────────────────────────────────────────────────────────
+function toonBeveiligd() {
+  const profiel = laadProfiel();
+  document.getElementById('welkom-naam').textContent = 'Hello ' + (profiel?.bijnaam||'user') + ' — access granted';
+  document.getElementById('welkom-sub').textContent = 'Triangle complete.';
+  document.getElementById('toon-bijnaam').textContent = profiel?.bijnaam || '—';
+  document.getElementById('toon-stad').textContent = profiel?.stad || '(not provided)';
+  document.getElementById('toon-comm').textContent = profiel?.commitment || '—';
+  document.getElementById('toon-sessie').textContent = huidigeSessie || '—';
+  toonScherm('s-beveiligd');
+}
+
+async function logout() {
+  if (huidigeSessie) await fetch('/api/logout', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ sessieId: huidigeSessie }) });
+  huidigeSessie = null;
+  sessionStorage.removeItem('pp_sessie');
+  window.location.href = '/login.html';
+}
+
+window.addEventListener('pagehide', () => {
+  if (navigatieNaarProfielBezig) return;
+  const sessieId = sessionStorage.getItem('pp_sessie');
+  if (sessieId) {
+    navigator.sendBeacon('/api/logout', new Blob(
+      [JSON.stringify({ sessieId })], { type: 'application/json' }
+    ));
+  }
+});
+
+// ── Start ────────────────────────────────────────────────────────────────────
+(function() {
+  start();
+})();
+</script>
+</body>
+</html>

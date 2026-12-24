@@ -1,0 +1,14 @@
+{
+  "name": "prismid-b-brug-lokaal-niet-deployen",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@simplewebauthn/server": "13.3.0",
+    "mysql2": "3.22.2",
+    "snarkjs": "0.7.6"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

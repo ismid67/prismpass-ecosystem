@@ -1,0 +1,51 @@
+{
+  "manifest": "PrismID B-brug v3.1, modules (NIET DEPLOYEN, 19 nov 2026)",
+  "toelichting": "Per onderdeel: naam, bestand(en) relatief aan deze map, versie, sha256 en wie het gebruikt. Geen geheimen. lib/a-crypto.mjs leest de pin van webauthn-crypto hieruit; tests/contract-modules.mjs en tests/vergelijk-modules.mjs controleren de rest. Wijzigen kan alleen samen met een besluit: webauthn-crypto moet functioneel gelijk blijven aan A, b3-circuit is één set (S95).",
+  "modules": [
+    {
+      "naam": "webauthn-crypto",
+      "bestand": "bron-a/webauthn-crypto.js",
+      "versie": "A-live 10 nov 2026 (byte-gelijke kopie, ongewijzigd)",
+      "sha256": "ae561f998fcba91c2515860cdf955775f8e89ee99c676fdb3f8470d86f674305",
+      "referentie": "../docs/a-live-referentie-20261110/public/webauthn-crypto.js",
+      "kopieen": ["../id-pagina-v3-1-lokaal-NIET-DEPLOYEN/webauthn-crypto.js"],
+      "gebruikt_door": ["lib/a-crypto.mjs (server: poseidon2, poseidonGetagd, wNaarVeldelement, tagIdNaarVeldelement)", "id-pagina: /webauthn-crypto.js (browser)"],
+      "contract": "poseidon2 en poseidonGetagd functioneel gelijk aan A (C wordt door A berekend); testvectoren in modules/testvectoren.json"
+    },
+    {
+      "naam": "snarkjs",
+      "versie": "0.7.6",
+      "bron": "package-lock.json: https://registry.npmjs.org/snarkjs/-/snarkjs-0.7.6.tgz",
+      "integrity_lock": "sha512-4uH1xA5JzVU5jaaWS2fXej3+RC6L5Erhr6INTJtUA27du4Elbh4VXCeeRjB4QiwL6N6y7SNKePw5prTxyEf4Zg==",
+      "bestand": "node_modules/snarkjs/build/snarkjs.min.js",
+      "sha256": "3f61bbd9ac0a10173902eaef65b510fa4e9a2c057f759c7f18a6d0446b20fd06",
+      "referentie": "../docs/a-live-referentie-20261110/public/snarkjs.min.js",
+      "kopieen": ["../id-pagina-v3-1-lokaal-NIET-DEPLOYEN/snarkjs.min.js"],
+      "gebruikt_door": ["lib/b3-verifieer.mjs en lib/b3-client.mjs (server, via node_modules/snarkjs, versie uit de lock)", "id-pagina: /snarkjs.min.js (browser; byte-gelijk aan build/snarkjs.min.js van het npm-pakket 0.7.6)"],
+      "contract": "groth16.verify accepteert het opgeslagen geldige bewijs en wijst het gemuteerde af (modules/testvectoren.json)"
+    },
+    {
+      "naam": "b3-circuit",
+      "versie": "B3 (ongewijzigd sinds b-stap3; S95: wijzigen = nieuwe trusted setup)",
+      "bestanden": [
+        { "pad": "build/prismid_b3_js/prismid_b3.wasm", "naam": "prismid_b3.wasm", "sha256": "daa6a60d9ffbece711551a595a6e05c44203cf5ad97f84ccc252779f1b15eae1", "referentie": "../b-brug-v2-lokaal-NIET-DEPLOYEN/build/prismid_b3_js/prismid_b3.wasm" },
+        { "pad": "build/prismid_b3_final.zkey", "naam": "prismid_b3_final.zkey", "sha256": "6f61d466c5759fbb68d89907ccc8700684ec273fe9e250c1a119aa3cfe5c8080", "referentie": "../b-brug-v2-lokaal-NIET-DEPLOYEN/build/prismid_b3_final.zkey" },
+        { "pad": "build/prismid_b3_verification_key.json", "naam": "prismid_b3_verification_key.json", "sha256": "02f999ca4f7b9ba0fa10139792e3dd4e1ec387b72a7965f3d78dbd98e637ee4e", "referentie": "../b-brug-v2-lokaal-NIET-DEPLOYEN/build/prismid_b3_verification_key.json" }
+      ],
+      "bundelhash": "6d52d1ffae01d28085b97d083e837e0f79582ea7caf491a403b497c67c87924f",
+      "bundelhash_regel": "sha256 over drie regels in deze volgorde (wasm, zkey, verification key), elk '<sha256>  <naam>\\n', zoals sha256sum ze schrijft",
+      "kopieen": ["../id-pagina-v3-1-lokaal-NIET-DEPLOYEN/zk/prismid_b3.wasm", "../id-pagina-v3-1-lokaal-NIET-DEPLOYEN/zk/prismid_b3_final.zkey"],
+      "gebruikt_door": ["lib/b3-verifieer.mjs (verification key)", "lib/b3-client.mjs (wasm, zkey; alleen tests)", "id-pagina: /zk/prismid_b3.wasm en /zk/prismid_b3_final.zkey (browser)"],
+      "contract": "één set met één bundelhash; publieke signalen [C, challenge, S]"
+    },
+    {
+      "naam": "18plus-circuit",
+      "bestand": "build/prismid_18plus_verification_key.json",
+      "versie": "18+ (b-18plus-lokaal-NIET-DEPLOYEN, 15 dec 2026; serverronde 18 dec 2026). Alleen de verification key staat in B; wasm en zkey zijn voor de browser (clientronde)",
+      "sha256": "027a8e60a1a0b780396fd9802d3665b5a4e21fdc554c3c60b8292240d59fb9f3",
+      "referentie": "../b-18plus-lokaal-NIET-DEPLOYEN/build/prismid_18plus_verification_key.json",
+      "gebruikt_door": ["lib/verifieer18plus.mjs (groth16.verify)", "lib/brug18.mjs (pin: PIN_AFWIJKEND:18plus-circuit)", "lib/root-lezer.mjs (circuit.vkey_sha256 van de lijst moet deze hash zijn)"],
+      "contract": "publieke signalen [C, challenge, S, root_van_merkle, huidig_jaar, drempel]; wijzigen = nieuw circuit en nieuwe setup"
+    }
+  ]
+}
