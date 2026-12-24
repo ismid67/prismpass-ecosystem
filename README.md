@@ -68,7 +68,7 @@ Someone who wants to find out whether this holds, and build on it. Good places t
 3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be?
 4. **Recovery:** how to replace a lost tag without the passkey alone being able to do it?
 
-Being credited as the originator is enough for me. I would appreciate being kept informed, including if you conclude that something does not work. Everyone who receives this gets the same rights.
+Being credited as the originator is enough for me. I would appreciate being kept informed, including if you conclude that something does not work. Everyone who uses this gets the same rights.
 
 ## Where it stands
 
@@ -110,9 +110,9 @@ Both schemas contain structure only, no data. Load them in this order:
 1. Create the accounts named in `b-server/sql/grants.sql` (`prismpass_prod`, `prismid_b`, `prismid_def`); passwords are not included.
 2. `a-server/sql/schema.sql` into an empty database named `prismpass_prod`; set `DB_NAME` of server A to that name.
 3. `b-server/sql/schema.sql` into an empty database named `prismid`, as an administrator account that may set a definer (SET_USER_ID or SUPER). Its procedures read from `prismpass_prod`.
-4. `b-server/sql/grants.sql`: the rights as they are on the live server.
+4. `b-server/sql/grants.sql`: the rights as they are on the live server on 24 December 2026.
 
-Load test (24 December 2026), on a local test installation of MySQL Community Server 8.0.46 for Windows, the same version as the live server. Two empty databases, `prismpass_prod` and `prismid`; the three accounts created; then the three files loaded in the order above.
+Load test (24 December 2026), on a local test installation of MySQL Community Server 8.0.46 for Windows, the same version as the live server on 24 December 2026. Two empty databases, `prismpass_prod` and `prismid`; the three accounts created; then the three files loaded in the order above.
 
 What was tested:
 
@@ -148,6 +148,10 @@ node scripts/proof-test.mjs
 ```
 
 For each circuit (A, A-G, b3, 18plus) the script makes one valid proof and checks it, and then tries attempts that must fail: a wrong private value, a changed public signal, and for 18plus an age below the limit and a leaf that is not in the tree. It exits with code 0 only if every expectation holds.
+
+npm audit reports known advisories in the locked dependencies (checked 24 December 2026). They have not been assessed.
+
+This README does not describe how to run the servers.
 
 ## Compiling the circuits
 
