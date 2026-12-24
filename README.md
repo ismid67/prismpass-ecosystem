@@ -101,7 +101,7 @@ The concepts and design are mine. I used AI assistants for implementation, revie
 
 `LIVE-HASHES.md` lists, per file, the hash of the source and of the version in this repository.
 
-This repository is a snapshot; earlier development history is not included. `.gitignore` is prepared for when it becomes one; it keeps out `node_modules/`, `.env` files (not `.env.example`), logs and circuit build output, but not the delivered `.wasm` and `.zkey` files.
+This repository is a snapshot; earlier development history is not included. `.gitignore` keeps out `node_modules/`, `.env` files (not `.env.example`), logs and circuit build output, but not the delivered `.wasm` and `.zkey` files.
 
 ## Databases
 
