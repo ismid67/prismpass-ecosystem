@@ -149,7 +149,7 @@ node scripts/proof-test.mjs
 
 For each circuit (A, A-G, b3, 18plus) the script makes one valid proof and checks it, and then tries attempts that must fail: a wrong private value, a changed public signal, and for 18plus an age below the limit and a leaf that is not in the tree. It exits with code 0 only if every expectation holds.
 
-npm audit reports known advisories in the locked dependencies (checked 24 December 2026). They have not been assessed.
+npm audit reports known advisories in the locked dependencies (checked 24 December 2026). A first look: the SQL injection advisory for mysql2 applies only when MySQL runs with NO_BACKSLASH_ESCAPES, which the live server does not; nodemailer and @cloudflare/privacypass-ts are listed in package.json but are not imported anywhere in the code. The other advisories have not been assessed, and no dependency has been updated.
 
 This README does not describe how to run the servers.
 
