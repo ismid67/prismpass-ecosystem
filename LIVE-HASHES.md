@@ -95,9 +95,11 @@ This file itself is not listed.
 | `.gitignore` | `f22ee5655d52e97362308e071fc32f885560d5491bf1c4d8cc0d3f08abdfa204` |
 | `LICENSE` | `589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2` |
 | `LICENSE-docs` | `2f195fffa337f0779ba46c6e012520c82280ec9251a9d69ddc509128557e8198` |
-| `README.md` | `06aa0da110713f1044b40118e891cfe56c0a5964ac3f77c31bd1d0321b837de1` |
-| `SECURITY.md` | `a1b8e113406d1ec8c45ebf4ac8af1aa7109df013911858f8b9a55665266a3379` |
+| `README.md` | `f8578793463293a4d735d99988c53443c4ea1a5878dd1f615bc551dfd37adaa9` |
+| `SECURITY.md` | `4641f4714dd2eb60b304f2e19e7f8d4975ead390faec2c3606f6a066c57c4993` |
 | `THIRD_PARTY_NOTICES.md` | `49719c0f607a6b2665813a7c6694bc78cca2188f4da8d2a467b684bd2f1e1519` |
 | `a-server/.env.example` | `b46dabc3ec4f16a3fda57c81483d2609240e7ffeeaac9b47bb2c0b33182ff711` |
 | `b-server/sql/history/README.md` | `1ddc61fd7646213f525d2631e89c161e8299d19e09fe4353bfd9f89a37c02d0d` |
+| `experiments/cookie-test-2026-12-28/README.md` | `623e54d96f49cc8cdae434e6b347845326aa2fb58ac72a831f5a2ec75e54d92f` |
+| `experiments/cookie-test-2026-12-28/cookie-test.patch` | `d3262d59a72da1c26e5898163b80f6d4d67c146f55c3b24ff38287afe67e2b0c` |
 | `scripts/proof-test.mjs` | `67189dfa8db2b9a38cf0a77ba39030390876073063e8a8d399785c689341a18b` |

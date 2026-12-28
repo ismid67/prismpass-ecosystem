@@ -3,7 +3,7 @@
 This repository is a snapshot of work in progress (December 2026).
 
 **A login that only opens when three things meet. A working prototype, offered to anyone who can take it further.**
-I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 23 December 2026
+I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 28 December 2026
 
 ## One login, three things
 
@@ -13,7 +13,7 @@ Behind those few seconds, three very different things have to meet:
 
 - **you**, recognised by your own device (face, fingerprint or device code);
 - **your device**, holding a passkey made for this website only;
-- **your tag**, a small NFC object that writes a new signed message at every tap.
+- **your tag**, a small NFC object that gives a new, signed message at every tap.
 
 When they meet, your browser makes a zero-knowledge proof: it shows that it knows your secret, without sending the secret. The server checks that proof and the tap together, and only then opens the session.
 
@@ -27,7 +27,7 @@ Each of the three has a weak spot. Another one covers it.
 | **Your face or finger** | Checked on your own device and never sent | The website cannot see who it was, and the device code also works | Passkey and tag: knowing a code is of no use without both |
 | **Tag** | A physical object in your hand | Whoever holds it can tap it | Passkey and device check: a tag on its own does nothing |
 
-So an attacker has to win two very different fights at once: one in the digital world, to get your passkey and unlock it, and one in the physical world, to get your tag.
+The aim is that an attacker has to win two very different fights at once: one in the digital world, to get your passkey and unlock it, and one in the physical world, to get at your tag. The cases below the next table show where that does not hold yet.
 
 ## What if something goes wrong?
 
@@ -35,13 +35,18 @@ This is how PrismPass is designed to answer:
 
 | Someone has... | Gets in? |
 |---|---|
-| your tag, found on the street | no |
+| the tag paired by you, found on the street | no |
 | your phone, locked | no |
-| your phone and its code, but not your tag | no |
-| a copy of your passkey from a cloud account, but not your tag | no |
+| your phone and its code, but not your tag | no, except in the cases below |
+| a copy of your passkey from a cloud account, but not your tag | no, except in the cases below |
 | a fake website that looks like the real one | no passkey to work with |
 | a stolen copy of the server database | no passkey, no secret, no face to log in with |
 | your phone, its code **and** your tag | **yes, probably** |
+
+Two known gaps:
+
+- **A link read earlier.** The tag does not have to be with you at that moment. Someone who read a link from your tag earlier can use it once, until you tap with the tag at PrismPass again.
+- **A login at the same time.** Someone with a copy of your passkey can log in while you are doing so. Your tap then completes their login, and you get no message. The parts have been seen separately; the whole has not been tested and has not been solved.
 
 The full login works. These refusals have not yet been tested by anyone independent: that is exactly the invitation.
 
@@ -49,45 +54,46 @@ The full login works. These refusals have not yet been tested by anyone independ
 
 A website often only needs to know that you are old enough. It usually gets far more: a birth date or a copy of an identity document.
 
-In the PrismPass prototype the browser proves "old enough" with a zero-knowledge proof. **The website receives a yes, not the birth year.** The issuer in this demo is simulated.
+In the PrismPass prototype the browser proves "old enough" with a zero-knowledge proof. **The PrismID server receives a proof that is valid or not valid, not the birth year.** In this demo you enter your own age. The simulated issuer does not check it, so PrismPass does not know how old you really are. The threshold is 19 and not 18, because the demo works only with the year and not with the birthday. The answer comes from PrismID itself; a shop or other service that receives it does not exist yet. Do not use it for real age checks.
 
 ## It runs
 
 This is not only a design. Passkey, zero-knowledge proof and NFC tap work together in a browser, without installing an app:
 
-- full login on an iPhone (November 2026);
-- enrolment with two taps on an Android phone (November 2026);
-- age proof partly tested on an iPhone.
+- full login on an iPhone (November 2026, and many times since);
+- enrolment with two taps and a login on an Android phone, once, by a second person (10 November 2026);
+- age proof on one iPhone, in Safari, on Wi-Fi (23 December 2026).
 
 ## What I am looking for
 
 Someone who wants to find out whether this holds, and build on it. Good places to start:
 
 1. **Try to break the central idea:** get in with only the passkey.
-2. **Relayed tap:** can one person's tap be forwarded to complete another person's login?
-3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be?
+2. **Relayed tap:** a tap with another phone completes a login (tested 28 December 2026). How can the server tell that the tag is really there, probably with a dedicated app?
+3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be? A cookie was measured and deliberately not built, see `experiments/cookie-test-2026-12-28/`.
 4. **Recovery:** how to replace a lost tag without the passkey alone being able to do it?
 
 Being credited as the originator is enough for me. I would appreciate being kept informed, including if you conclude that something does not work. Everyone who uses this gets the same rights.
 
 ## Where it stands
 
-This is a prototype, not a product. Only I have tested it. There has been no cryptographic review and no penetration test. Known limits:
+This is a prototype, not a product. I did almost all the testing on phones myself; one Android test was done by a second person, supervised. There has been no independent assessment, no cryptographic review and no penetration test. Known limits:
 
 - the trusted setup has a single contribution per phase and all tags share one test key: both must be replaced before real use;
 - there is no account recovery yet;
-- a tap shows that the tag was there, not how close; coercion is not detected;
+- a tap shows that a phone has read the tag, not that the tag is there at that moment, nor that it is near the phone on which you log in; coercion is not detected;
 - someone with your phone, its code and your tag is likely to get in;
 - the server can link the logins of one account, and stores the tag's chip identifier;
-- the age list is not signed, and the simulated issuer can link.
+- the age list is not signed, and the simulated issuer runs in the same server process as PrismID;
+- PrismID can link the proofs of one account, and in the current design a real issuer could link its data to an account.
 
 ## Licences and background
 
 - Documents: CC BY 4.0, including the Invention Disclosure (DOI 10.5281/zenodo.20029291; priority date 25 April 2026).
 - Code: GPL-3.0-only, with third-party notices (THIRD_PARTY_NOTICES.md).
-- Security reports: security@prismpass.nl. There is no confidential channel yet, so keep vulnerability details out of the first message.
+- Security reports: privately on GitHub, through **Report a vulnerability** in the Security tab, see `SECURITY.md`. By e-mail: security@prismpass.nl, but keep vulnerability details out of the message.
 
-The concepts and design are mine. I used AI assistants for implementation, review and writing.
+The concepts and design decisions are mine. I used AI assistants for implementation, review and writing. I did not write the code and the automatic tests myself. The tests that were run on the server I checked myself, with commands from PowerShell. On the phone I checked from the outside whether the behaviour matched what the AI said. Whether the code itself is well made, I have not been able to judge; for that I am looking for someone.
 
 ## Repository layout
 
@@ -98,6 +104,7 @@ The concepts and design are mine. I used AI assistants for implementation, revie
 | `id-host/` | Pages of the id host: the PrismID demo and the age demo, with their circuit files in `id-host/zk/`. |
 | `circuits/` | Circom sources: `a/` (A and A-G), `b/` (b3 and 18plus). |
 | `scripts/` | `proof-test.mjs`: proofs with made-up data for each circuit. |
+| `experiments/` | Measurements that did not become part of the code. `cookie-test-2026-12-28/`: report and patch of a temporary test. The patch is not applied in this repository. |
 
 `LIVE-HASHES.md` lists, per file, the hash of the source and of the version in this repository.
 

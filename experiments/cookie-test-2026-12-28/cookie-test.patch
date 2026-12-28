@@ -1,0 +1,58 @@
+--- a/a-server/index.mjs
++++ b/a-server/index.mjs
+@@ -845,6 +845,10 @@
+   res.json({ options });
+ }));
+ 
++// TEMPORARY COOKIE TEST (28 Dec 2026, not a binding): a meaningless marker, the same value for everyone.
++// It is set only on the successful answer below and is read only for one log line on the tap host.
++const COOKIETEST_SET_COOKIE = '__Secure-pp_login=1; Domain=prismpass.nl; Path=/tap; Secure; HttpOnly; SameSite=Lax; Max-Age=180';
++
+ // Shared tail of login-complete and discoverable-verifieer: new pending session plus the
+ // values the browser needs for the proof (tag id, stored C, W-PRF salt).
+ async function rondPasskeyAf(res, comm) {
+@@ -856,6 +860,8 @@
+   await persisteerTagId(comm, tagId);
+   const poseidonC = await haalPoseidonC(comm);
+   const wPrfSalt = await haalWPrfSalt(comm);
++  // TEMPORARY COOKIE TEST: only here, right before the successful answer; every earlier return or throw sends no cookie.
++  res.append('Set-Cookie', COOKIETEST_SET_COOKIE);
+   return res.json({ sessieId, commitment: comm, status: 'pending', wearableDeadline, tagId, poseidonC, wPrfSalt });
+ }
+ 
+--- a/a-server/tap-route.mjs
++++ b/a-server/tap-route.mjs
+@@ -133,6 +133,21 @@
+ const zetCookie = (waarde) => `${COOKIE_NAAM}=${waarde}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE_S}`;
+ const wisCookie = () => `${COOKIE_NAAM}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
+ 
++// TEMPORARY COOKIE TEST (28 Dec 2026, not a binding): logs only whether the marker cookie from the login page
++// arrived (ja / nee / afwijkend). Never logs the Cookie header or any value. Never throws, decides nothing.
++const COOKIETEST_NAAM = '__Secure-pp_login';
++function cookietestUitkomst(req) {
++  const kop = req.headers.cookie;
++  if (typeof kop !== 'string') return 'nee';
++  const treffers = kop.split(';').map((s) => s.trim()).filter((s) => s.startsWith(COOKIETEST_NAAM + '='));
++  if (treffers.length === 0) return 'nee';
++  if (treffers.length === 1 && treffers[0] === COOKIETEST_NAAM + '=1') return 'ja';
++  return 'afwijkend';
++}
++function cookietestLog(req) {
++  try { categorie('cookietest.' + cookietestUitkomst(req)); } catch { /* the cookie test must never touch the tap */ }
++}
++
+ // De cookie telt alleen als hij precies één keer voorkomt en de vaste vorm heeft; anders: geen cookie.
+ function leesCookie(req) {
+   const kop = req.headers.cookie;
+@@ -354,7 +369,10 @@
+   if (typeof deps.wachtendeLogin === 'function') {
+     try { loginWacht = (await deps.wachtendeLogin(sun.uid)) === true; } catch { loginWacht = false; }
+   }
+-  if (loginWacht && route.aan) return verwerkLoginTik(res, deps, sun, p.args);
++  if (loginWacht && route.aan) {
++    cookietestLog(req); // TEMPORARY COOKIE TEST: one line per login tap, before the handling
++    return verwerkLoginTik(res, deps, sun, p.args);
++  }
+ 
+   const c = sun.counter;
+   const ref = uidRef(sun.uid);
