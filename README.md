@@ -46,7 +46,7 @@ This is how PrismPass is designed to answer:
 Two known gaps:
 
 - **A link read earlier.** The tag does not have to be with you at that moment. Someone who read a link from your tag earlier can use it once, until you tap with the tag at PrismPass again.
-- **A login at the same time.** Someone with a copy of your passkey can log in while you are doing so. Your tap then completes their login, and you get no message. The parts have been seen separately; the whole has not been tested and has not been solved.
+- **A login at the same time.** Someone with a copy of your passkey can log in while you are doing so. Without an extra check, your tap then completes their login. Since 28 December 2026 the server refuses this if you tap in the same browser in which you have just logged in yourself. This was re-enacted with two browsers on one phone, not with a real copy on another device. It is smaller, not closed: after a login in a private window or a browser that is not your default browser, with another phone, or later than three minutes after the passkey step, the other person still gets through, and you get no warning.
 
 The full login works. These refusals have not yet been tested by anyone independent: that is exactly the invitation.
 
@@ -61,23 +61,23 @@ In the PrismPass prototype the browser proves "old enough" with a zero-knowledge
 This is not only a design. Passkey, zero-knowledge proof and NFC tap work together in a browser, without installing an app:
 
 - full login on an iPhone (November 2026, and many times since);
-- enrolment with two taps and a login on an Android phone, once, by a second person (10 November 2026);
-- age proof on one iPhone, in Safari, on Wi-Fi (23 December 2026).
+- enrolment with two taps and a login on an Android phone, by a second person (10 November 2026; two more logins on 28 December 2026);
+- age proof on one iPhone, in Safari (23 December 2026), and on an Android phone, in Chrome, by a second person (28 December 2026).
 
 ## What I am looking for
 
-Someone who wants to find out whether this holds, and build on it. Good places to start:
+Someone who wants to find out whether this holds, and build on it. **Please test on your own copy. Do not test on the live server** (`prismpass.nl` and its subdomains) without permission; ask first at contact@prismpass.nl. Good places to start:
 
 1. **Try to break the central idea:** get in with only the passkey.
 2. **Relayed tap:** a tap with another phone completes a login (tested 28 December 2026). How can the server tell that the tag is really there, probably with a dedicated app?
-3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be? A cookie was measured and deliberately not built, see `experiments/cookie-test-2026-12-28/`.
+3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be? A soft check with a cookie refuses a tap that comes from the browser of a different login. A strict check would also refuse good logins and was deliberately not built, see `experiments/cookie-test-2026-12-28/`.
 4. **Recovery:** how to replace a lost tag without the passkey alone being able to do it?
 
 Being credited as the originator is enough for me. I would appreciate being kept informed, including if you conclude that something does not work. Everyone who uses this gets the same rights.
 
 ## Where it stands
 
-This is a prototype, not a product. I did almost all the testing on phones myself; one Android test was done by a second person, supervised. There has been no independent assessment, no cryptographic review and no penetration test. Known limits:
+This is a prototype, not a product. I did almost all the testing on phones myself; the Android tests were done by a second person, supervised. There has been no independent assessment, no cryptographic review and no penetration test. Known limits:
 
 - the trusted setup has a single contribution per phase and all tags share one test key: both must be replaced before real use;
 - there is no account recovery yet;
@@ -104,7 +104,7 @@ The concepts and design decisions are mine. I used AI assistants for implementat
 | `id-host/` | Pages of the id host: the PrismID demo and the age demo, with their circuit files in `id-host/zk/`. |
 | `circuits/` | Circom sources: `a/` (A and A-G), `b/` (b3 and 18plus). |
 | `scripts/` | `proof-test.mjs`: proofs with made-up data for each circuit. |
-| `experiments/` | Measurements that did not become part of the code. `cookie-test-2026-12-28/`: report and patch of a temporary test. The patch is not applied in this repository. |
+| `experiments/` | Measurements. `cookie-test-2026-12-28/`: report and patch of a temporary cookie test, and the measurements of the soft tap check that followed from it. The patch is not applied; the soft tap check is in `a-server/`. |
 
 `LIVE-HASHES.md` lists, per file, the hash of the source and of the version in this repository.
 

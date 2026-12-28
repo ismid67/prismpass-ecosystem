@@ -125,8 +125,10 @@ function json(res, status, obj) {
   res.writeHead(status, { ...VAST, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': b.length });
   res.end(b);
 }
-function pagina(res, buf, type, csp = CSP) {
-  res.writeHead(200, { ...VAST, 'Content-Type': type, 'Content-Length': buf.length, 'Content-Security-Policy': csp });
+function pagina(res, buf, type, csp = CSP, setCookie = null) {
+  const h = { ...VAST, 'Content-Type': type, 'Content-Length': buf.length, 'Content-Security-Policy': csp };
+  if (setCookie) h['Set-Cookie'] = setCookie;
+  res.writeHead(200, h);
   res.end(buf);
 }
 
@@ -141,6 +143,26 @@ function leesCookie(req) {
   if (treffers.length !== 1) return null;
   const waarde = treffers[0].slice(COOKIE_NAAM.length + 1);
   return COOKIE_WAARDE.test(waarde) ? waarde : null;
+}
+
+// Login cookie: set by the main host after a successful passkey step, sent by the browser to /tap on this host.
+// Setting and clearing must use the same name, domain and path. The value is made and compared in index.mjs.
+const LOGIN_COOKIE_NAAM = '__Secure-pp_login';
+const LOGIN_COOKIE_VORM = /^[0-9a-f]{64}$/;
+const LOGIN_COOKIE_KENMERKEN = 'Domain=prismpass.nl; Path=/tap; Secure; HttpOnly; SameSite=Lax';
+const LOGIN_COOKIE_MAX_AGE_S = 180;
+export const zetLoginCookie = (waarde) =>
+  `${LOGIN_COOKIE_NAAM}=${waarde}; ${LOGIN_COOKIE_KENMERKEN}; Max-Age=${LOGIN_COOKIE_MAX_AGE_S}`;
+const wisLoginCookie = () => `${LOGIN_COOKIE_NAAM}=; ${LOGIN_COOKIE_KENMERKEN}; Max-Age=0`;
+// uitkomst 'geen' (no cookie), 'vorm' (more than one, or not 64 hex characters), or null with the value to compare.
+function leesLoginCookie(req) {
+  const kop = req.headers.cookie;
+  if (typeof kop !== 'string') return { uitkomst: 'geen', waarde: null };
+  const treffers = kop.split(';').map((s) => s.trim()).filter((s) => s.startsWith(LOGIN_COOKIE_NAAM + '='));
+  if (treffers.length === 0) return { uitkomst: 'geen', waarde: null };
+  const waarde = treffers[0].slice(LOGIN_COOKIE_NAAM.length + 1);
+  if (treffers.length !== 1 || !LOGIN_COOKIE_VORM.test(waarde)) return { uitkomst: 'vorm', waarde: null };
+  return { uitkomst: null, waarde };
 }
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest();
 const bindingHash = (geheim) => sha256(Buffer.from(geheim, 'ascii'));
@@ -354,7 +376,7 @@ async function verwerkTap(req, res, deps) {
   if (typeof deps.wachtendeLogin === 'function') {
     try { loginWacht = (await deps.wachtendeLogin(sun.uid)) === true; } catch { loginWacht = false; }
   }
-  if (loginWacht && route.aan) return verwerkLoginTik(res, deps, sun, p.args);
+  if (loginWacht && route.aan) return verwerkLoginTik(req, res, deps, sun, p.args);
 
   const c = sun.counter;
   const ref = uidRef(sun.uid);
@@ -565,8 +587,9 @@ async function verwerkTap(req, res, deps) {
 // route-lock controleren, antwoorden. Weigeren = de vaste 403-pagina; geslaagd = de vaste 200-pagina.
 const LOGIN_REDENEN = new Set(['SUN_UID_ONBEKEND', 'SUN_COUNTER_VEROUDERD', 'SUN_GEEN_WACHTENDE_SESSIE', 'NFC_EIGENDOM_MISMATCH',
   'COMM_VERGRENDELD', 'ZKP_POORT_ONBESLIST', 'ZKP_POORT_GEWEIGERD', 'NONCE_AL_VERBRUIKT', 'CLAIMRIJ_ONTBREEKT', 'SESSIE_ONBEKEND',
-  'SUN_BEWIJS_ONTBREEKT', 'DATABASE_NIET_BEREIKBAAR', 'CMAC_OF_DECRYPT_ONGELDIG', 'CMAC_ONGELDIG', 'PICC_TAG_ONGELDIG']);
-async function verwerkLoginTik(res, deps, sun, args) {
+  'SUN_BEWIJS_ONTBREEKT', 'DATABASE_NIET_BEREIKBAAR', 'CMAC_OF_DECRYPT_ONGELDIG', 'CMAC_ONGELDIG', 'PICC_TAG_ONGELDIG',
+  'TIK_ANDERE_LOGIN']);
+async function verwerkLoginTik(req, res, deps, sun, args) {
   const ref = uidRef(sun.uid);
   const pool = await deps.getDb();
   if (!pool || typeof deps.bevestigLoginTik !== 'function') { categorie('tap.fout.db'); return weiger(res); }
@@ -579,10 +602,20 @@ async function verwerkLoginTik(res, deps, sun, args) {
       naAntwoord(route.uitCategorie, { aanleiding: 'weigering', pad: 'login' });
       return;
     }
-    const u = await deps.bevestigLoginTik(args, ref);
+    // One line with the cookie outcome per login tap, never a value. It stays null (no line) when the tap was
+    // refused before the cookie could be compared with a session.
+    const loginCookie = leesLoginCookie(req);
+    let u;
+    try {
+      u = await deps.bevestigLoginTik(args, ref, loginCookie);
+    } finally {
+      if (loginCookie.uitkomst !== null) categorie('tap.login.cookie ' + loginCookie.uitkomst);
+    }
     if (u && u.ok === true) {
       categorie('tap.login.ok');
-      return pagina(res, PAGINA_TIK_OK, 'text/html; charset=utf-8', CSP_TIK_OK);
+      // Clear the cookie, so it cannot stand in the way of a next login. Not on a refusal: then a second tap
+      // from the same browser would count as a tap without a cookie.
+      return pagina(res, PAGINA_TIK_OK, 'text/html; charset=utf-8', CSP_TIK_OK, wisLoginCookie());
     }
     const reden = u && LOGIN_REDENEN.has(u.reden) ? u.reden : 'overig';
     categorie('tap.login.geweigerd ' + reden);

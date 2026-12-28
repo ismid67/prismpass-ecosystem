@@ -42,7 +42,7 @@ import { appendFile, stat, rename } from 'fs/promises';
 import { performance } from 'perf_hooks';
 import { groth16 } from 'snarkjs';
 import { decryptPiccData, generateSdmSessionKey, extractUidAndCounter, calculateCmac, truncateCmac } from 'ntag424-nodejs';
-import { installeerTapRoute } from './tap-route.mjs';
+import { installeerTapRoute, zetLoginCookie } from './tap-route.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -382,11 +382,28 @@ async function commIsVrijgegeven(conn, comm) {
   return rijen[0].vrijgegeven === 1;
 }
 
+// Login cookie: ties a tap to the browser that did the passkey step. The value is a hash over a fixed purpose
+// text and the session id, so nothing extra is stored and the session id itself is not in the cookie.
+const LOGIN_COOKIE_DOEL = Buffer.from('PrismPass-login-cookie-v1', 'ascii');
+function loginCookieWaarde(sessieId) {
+  return crypto.createHash('sha256')
+    .update(Buffer.concat([LOGIN_COOKIE_DOEL, Buffer.from([0x00]), Buffer.from(String(sessieId), 'utf8')]))
+    .digest('hex');
+}
+function hoortBijSessie(cookieWaarde, sessieId) {
+  const a = Buffer.from(String(cookieWaarde), 'utf8');
+  const b = Buffer.from(loginCookieWaarde(sessieId), 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 // Accepts a tap for a pending login. Lock order: sessions -> nfc_tag_claim -> credentials -> nonces
 // -> path registration. A valid SUN with a higher counter always advances the stored counter,
 // also when the login is refused afterwards.
+// opties.loginCookie ({ uitkomst, waarde }, from the tap route): uitkomst is null when there is a well-formed
+// cookie value to compare; it is set here to 'gelijk' or 'anders'.
 async function accepteerNfcSunTap(pool, { piccDataHex, cmacHex, encHex }, opties = {}) {
   const claimRef = opties && Buffer.isBuffer(opties.claimRef) ? opties.claimRef : null;
+  const loginCookie = (opties && opties.loginCookie) || null;
   const sunResultaat = verifyNfcSun({ piccDataHex, cmacHex, encHex });
   if (!sunResultaat.geldig) return { geldig: false, reden: sunResultaat.reden };
 
@@ -471,6 +488,12 @@ async function accepteerNfcSunTap(pool, { piccDataHex, cmacHex, encHex }, opties
     }
     const nonceWaarde = nonceRij.nonce_waarde;
 
+    // Compare the login cookie with the session read under the lock in step 2. An earlier check would not do:
+    // another login can replace the session until that lock is held.
+    if (loginCookie && loginCookie.uitkomst === null) {
+      loginCookie.uitkomst = hoortBijSessie(loginCookie.waarde, sessieRij.sessie_id) ? 'gelijk' : 'anders';
+    }
+
     // Step 6: account lock, before the nonce is consumed.
     if (!(await commIsVrijgegeven(conn, commitment))) {
       return await weigerMetCounter('COMM_VERGRENDELD', 'geweigerd_slot', nonceWaarde);
@@ -488,6 +511,13 @@ async function accepteerNfcSunTap(pool, { piccDataHex, cmacHex, encHex }, opties
     }
     if (poort === 'geldig' && !eigenNonceBewezen) {
       return await weigerMetCounter('ZKP_POORT_ONBESLIST', 'wacht_zkp_poort', nonceWaarde);
+    }
+
+    // The tap comes from the browser of a different login: refuse, and keep the nonce. This sits after all other
+    // checks and only where the tap would be accepted, so it can add a refusal but never change an existing one.
+    // No cookie, or one that is not well-formed, is not a reason to refuse.
+    if (poort === 'geldig' && loginCookie && loginCookie.uitkomst === 'anders') {
+      return await weigerMetCounter('TIK_ANDERE_LOGIN');
     }
 
     // Final outcome: the nonce is consumed (compare-and-swap).
@@ -734,10 +764,10 @@ async function wachtendeLoginVoorUid(uid) {
       WHERE c.nfc_uid = ? AND n.doel = 'login' AND n.bevestigd = 0 AND n.expires > ? LIMIT 1`, [uid, Date.now()]);
   return r.length === 1;
 }
-async function bevestigLoginTik({ piccDataHex, cmacHex, encHex }, claimRef) {
+async function bevestigLoginTik({ piccDataHex, cmacHex, encHex }, claimRef, loginCookie = null) {
   const pool = await getDb();
   if (!pool) return { ok: false, reden: 'DATABASE_NIET_BEREIKBAAR' };
-  const sunResultaat = await accepteerNfcSunTap(pool, { piccDataHex, cmacHex, encHex }, { claimRef });
+  const sunResultaat = await accepteerNfcSunTap(pool, { piccDataHex, cmacHex, encHex }, { claimRef, loginCookie });
   if (!sunResultaat.geldig) return { ok: false, reden: sunResultaat.reden };
   const sessieId = sunResultaat.nonceRij && sunResultaat.nonceRij.sessie_id;
   const nieuweEcoToken = crypto.randomBytes(32).toString('hex');
@@ -806,7 +836,7 @@ installeerTapRoute(app, {
   getDb: () => getDb(),
   verifyNfcSun: (a) => verifyNfcSun(a),
   wachtendeLogin: (uid) => wachtendeLoginVoorUid(uid),
-  bevestigLoginTik: (a, ref) => bevestigLoginTik(a, ref),
+  bevestigLoginTik: (a, ref, loginCookie) => bevestigLoginTik(a, ref, loginCookie),
   rpId: () => RP_ID,
 });
 app.use(express.json());
@@ -856,6 +886,8 @@ async function rondPasskeyAf(res, comm) {
   await persisteerTagId(comm, tagId);
   const poseidonC = await haalPoseidonC(comm);
   const wPrfSalt = await haalWPrfSalt(comm);
+  // Only on the successful answer: every earlier return or throw sends no login cookie.
+  res.append('Set-Cookie', zetLoginCookie(loginCookieWaarde(sessieId)));
   return res.json({ sessieId, commitment: comm, status: 'pending', wearableDeadline, tagId, poseidonC, wPrfSalt });
 }
 

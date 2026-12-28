@@ -10,9 +10,9 @@ The old SQL files of B are in `b-server/sql/history/`; they are historical migra
 
 | File | Source | sha256 source | sha256 here | Status |
 |---|---|---|---|---|
-| `a-server/index.mjs` | A, live reference | `cc5dc4eac87ef8c7fba5559cfc9b50891825b10e03f85a5aa8981a1b6e58c650` | `e153025940dbd4a5e4e0c346898ef371bdb077f8a1d04299b97b2315d4460b45` | code changed: line 30, fixed .env path replaced by process.env.ENV_FILE || '.env' (the only code change); comment above it changed |
+| `a-server/index.mjs` | A, live reference | `86fb077286963d1f4b91548c2da14274c41d98ff57af21035137d10c2e659c79` | `d9cc2f17fff4caab27e1b22b5f32327930bc791925d129b40af2f15c3c0e6d38` | code changed: line 30, fixed .env path replaced by process.env.ENV_FILE || '.env' (the only code change); comment above it changed |
 | `a-server/tik-ontvangen.html` | A, live reference | `fcfe68f503c158ffbfe0105497eda79efbc703256b2b6b471ccade8d2e348644` | `fcfe68f503c158ffbfe0105497eda79efbc703256b2b6b471ccade8d2e348644` | equal |
-| `a-server/tap-route.mjs` | A, live reference | `d67e37fe0ce1b2cd0608313dc2486d54df4f4f99f95b9934ed91f918a4689a4d` | `3e2892b01a6473b43a53f6a804fcbf1282ca6fb09744b55b68193a77826a41aa` | comment only changed |
+| `a-server/tap-route.mjs` | A, live reference | `c957762d59d89e57fa9f0dda244626dd09b9b031172f477b7c490aeafcd2b057` | `a7aebf2c634196491a4f09739698058c102e65bc985dd236c1ecd96135dcddd7` | comment only changed |
 | `a-server/favicon.ico` | A, live reference | `235f4f65e2f9171827d78e7973092e88004b1e2d35626a8b0fd5f0d35597a623` | `235f4f65e2f9171827d78e7973092e88004b1e2d35626a8b0fd5f0d35597a623` | equal |
 | `a-server/package.json` | A, live reference | `8ee8db867abe0cfeab4aff484897974650c8a36f1d59eae2697bc21be26c4a70` | `8ee8db867abe0cfeab4aff484897974650c8a36f1d59eae2697bc21be26c4a70` | equal |
 | `a-server/url-modus.mjs` | A, live reference | `a3cc32d8390161c0d137e9f8265620fb7845ce53528bc00d257e137d068eb94f` | `15823606004383cb62482c3a847cb82cae33e3952ff79a4a48d9cccbc9fb3674` | comment only changed |
@@ -95,11 +95,11 @@ This file itself is not listed.
 | `.gitignore` | `f22ee5655d52e97362308e071fc32f885560d5491bf1c4d8cc0d3f08abdfa204` |
 | `LICENSE` | `589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2` |
 | `LICENSE-docs` | `2f195fffa337f0779ba46c6e012520c82280ec9251a9d69ddc509128557e8198` |
-| `README.md` | `f8578793463293a4d735d99988c53443c4ea1a5878dd1f615bc551dfd37adaa9` |
-| `SECURITY.md` | `4641f4714dd2eb60b304f2e19e7f8d4975ead390faec2c3606f6a066c57c4993` |
+| `README.md` | `8f9c67d61b08131a81ff1045a5129e44ba8914b9677d8d2e5a3017a62bd930e8` |
+| `SECURITY.md` | `22f9f3e39821e03350d898aa14a21fb02afefdb92e695363c101ec11a8d1518f` |
 | `THIRD_PARTY_NOTICES.md` | `49719c0f607a6b2665813a7c6694bc78cca2188f4da8d2a467b684bd2f1e1519` |
 | `a-server/.env.example` | `b46dabc3ec4f16a3fda57c81483d2609240e7ffeeaac9b47bb2c0b33182ff711` |
 | `b-server/sql/history/README.md` | `1ddc61fd7646213f525d2631e89c161e8299d19e09fe4353bfd9f89a37c02d0d` |
-| `experiments/cookie-test-2026-12-28/README.md` | `623e54d96f49cc8cdae434e6b347845326aa2fb58ac72a831f5a2ec75e54d92f` |
+| `experiments/cookie-test-2026-12-28/README.md` | `cf088474114b983995ec7ed863cb6c5329bc5005f6cbd5dbee2d2961b592db6d` |
 | `experiments/cookie-test-2026-12-28/cookie-test.patch` | `d3262d59a72da1c26e5898163b80f6d4d67c146f55c3b24ff38287afe67e2b0c` |
 | `scripts/proof-test.mjs` | `67189dfa8db2b9a38cf0a77ba39030390876073063e8a8d399785c689341a18b` |
