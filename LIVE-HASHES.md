@@ -75,11 +75,11 @@ The old SQL files of B are in `b-server/sql/history/`; they are historical migra
 | `id-host/zk/prismid_b3_final.zkey` | id host, live files | `6f61d466c5759fbb68d89907ccc8700684ec273fe9e250c1a119aa3cfe5c8080` | `6f61d466c5759fbb68d89907ccc8700684ec273fe9e250c1a119aa3cfe5c8080` | equal |
 | `id-host/zk/prismid_18plus.wasm` | id host, live files | `0dc0da93f1abdc6c495b42687a8d2ba67c4f5bd44abe69b433eaa8e921df5fe9` | `0dc0da93f1abdc6c495b42687a8d2ba67c4f5bd44abe69b433eaa8e921df5fe9` | equal |
 | `id-host/zk/prismid_18plus_final.zkey` | id host, live files | `0fb50b96147d73ec9466798a755333dd40bb4f12f82c76db12e93b845b373780` | `0fb50b96147d73ec9466798a755333dd40bb4f12f82c76db12e93b845b373780` | equal |
-| `circuits/a/w_verificatie.circom` | A, circuit source | `35bff65c204398ea77abd15b98249ba595014badb7069226ce7352f341f7b221` | `6ac40f91a51e66d6935ff0499cab13ef855ff6bf30e499fb221674af451a8a3f` | comment only changed |
-| `circuits/a/w_verificatie_g.circom` | A, circuit source | `b73e286356219e46eade325531bbd14b550977f83ba23e77c19d1981ce07d323` | `7276fa3944cd5006dba8184216cac33832a2a92f9c413d0ff7b4e638d79376bf` | comment only changed |
-| `circuits/b/prismid_b3.circom` | b3, circuit source | `cf64d48a542d0834e73b4b5bbee9e89a8e1912e6462f49b1b84ae46839936f75` | `3ba348d69df015bfee8529f4580e608e02d2139108a401ef03eeb6157dbf6727` | comment only changed |
-| `circuits/b/prismid_18plus.circom` | 18plus, circuit source | `2b6f1aa0bef0fec8169a7ee9d0bd5c8a6397fd4e60ceb32c0dbfa0cc77e9dc77` | `b2f5f0ed962697f28111880a041ae7b3b1e47b7f23e9f84d008048a9a10a29a3` | comment only changed |
-| `circuits/b/prismid_18plus_template.circom` | 18plus, circuit source | `d6d03e1e0588dd1415d8937a75078b29971ad3a223146dfc0d17f90f79e3ea4a` | `6b32f0e86310c237d834c2bddb0954eae619ef87d5c7db8fb973461b923d7276` | comment only changed |
+| `circuits/a/w_verificatie.circom` | A, circuit source | `35bff65c204398ea77abd15b98249ba595014badb7069226ce7352f341f7b221` | `da7408e8326c8da3e37d1c1a1776ca5a3aea0bdad7542a152dca9c7ca23d35ae` | comment only changed |
+| `circuits/a/w_verificatie_g.circom` | A, circuit source | `b73e286356219e46eade325531bbd14b550977f83ba23e77c19d1981ce07d323` | `abd580824772664563f4080d3fa0ad8172e71855e021a799792789bd37bc12f4` | comment only changed |
+| `circuits/b/prismid_b3.circom` | b3, circuit source | `cf64d48a542d0834e73b4b5bbee9e89a8e1912e6462f49b1b84ae46839936f75` | `0ea8ad324e58c037aae7c84d4f5cf56504136fc8df3fdfa97e56486ada30e271` | comment only changed |
+| `circuits/b/prismid_18plus.circom` | 18plus, circuit source | `2b6f1aa0bef0fec8169a7ee9d0bd5c8a6397fd4e60ceb32c0dbfa0cc77e9dc77` | `cff9181ac2456d512c183d5f7e383fcd81e1c6cf7cf345f675e48909d5182527` | comment only changed |
+| `circuits/b/prismid_18plus_template.circom` | 18plus, circuit source | `d6d03e1e0588dd1415d8937a75078b29971ad3a223146dfc0d17f90f79e3ea4a` | `77af7f4687b22fe619435ef9d707ddfdb5af3cb2b5247be423362097c8874044` | comment only changed |
 | `circuits/package.json` | circuits, package files | `82101a39ead83287d6f521969246b1e58c380d774ffe77c7513b5b2566fdbd31` | `82101a39ead83287d6f521969246b1e58c380d774ffe77c7513b5b2566fdbd31` | equal |
 | `circuits/package-lock.json` | circuits, package files | `b3a08038b96915a2d1b2e21f306850312aac7a541d960b591dd601348c5c599c` | `b3a08038b96915a2d1b2e21f306850312aac7a541d960b591dd601348c5c599c` | equal |
 | `a-server/sql/schema.sql` | A, schema (mysqldump --no-data) | `e9e393fc761568d3c1203601d571e4c98c6109210a9b9471fb2969259f7b1f98` | `f3f5284413a5a1eeabb66e3f5308e1a64f518f5dc893baee3bb418db62b8dd6e` | comment only changed: line 5 now names the database prismpass_prod |
@@ -95,7 +95,7 @@ This file itself is not listed.
 | `.gitignore` | `f22ee5655d52e97362308e071fc32f885560d5491bf1c4d8cc0d3f08abdfa204` |
 | `LICENSE` | `589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2` |
 | `LICENSE-docs` | `2f195fffa337f0779ba46c6e012520c82280ec9251a9d69ddc509128557e8198` |
-| `README.md` | `b604fb2c30efb5c42db8d31301a12a7ccf80bbea95398243684b4df8156ae1da` |
+| `README.md` | `850e2df20dd66363c5ffd79588b0d1fed1c6181c5aca7592a980ffd01f779808` |
 | `SECURITY.md` | `22f9f3e39821e03350d898aa14a21fb02afefdb92e695363c101ec11a8d1518f` |
 | `THIRD_PARTY_NOTICES.md` | `49719c0f607a6b2665813a7c6694bc78cca2188f4da8d2a467b684bd2f1e1519` |
 | `a-server/.env.example` | `b46dabc3ec4f16a3fda57c81483d2609240e7ffeeaac9b47bb2c0b33182ff711` |

@@ -64,6 +64,22 @@ This is not only a design. Passkey, zero-knowledge proof and NFC tap work togeth
 - enrolment with two taps and a login on an Android phone, by a second person (10 November 2026; two more logins on 28 December 2026);
 - age proof on one iPhone, in Safari (23 December 2026), and on an Android phone, in Chrome, by a second person (28 December 2026).
 
+## Try the proofs yourself
+
+You need Git and Node.js 22 or later. No server, no phone and no tag. All data is made up.
+
+```
+git clone https://github.com/ismid67/prismpass-ecosystem.git
+cd prismpass-ecosystem
+npm ci --prefix circuits
+npm ci --omit=dev --prefix b-server
+node scripts/proof-test.mjs
+```
+
+The script makes a valid proof for each of the four circuits, and then tries forgeries that must fail. You will see six lines starting with `ERROR`: those are the failed forgeries, and they are expected. It worked if the last line says `all expectations hold`.
+
+This shows that the proofs work as described. It does not show that the design is secure. A full login needs your own domain, two databases and a programmed NFC tag; there is no guide for that yet.
+
 ## What I am looking for
 
 Someone who wants to find out whether this holds, and build on it. **Please test on your own copy. Do not test on the live server** (`prismpass.nl` and its subdomains) without permission; ask first at contact@prismpass.nl. Good places to start:
@@ -73,6 +89,8 @@ Someone who wants to find out whether this holds, and build on it. **Please test
 3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be? A soft check with a cookie refuses a tap that comes from the browser of a different login. A strict check would also refuse good logins and was deliberately not built, see `experiments/cookie-test-2026-12-28/`.
 4. **Recovery:** how to replace a lost tag without the passkey alone being able to do it?
 5. **A replacement for Groth16 on BN254** that still runs in a phone browser. This has not been investigated yet.
+
+Small tasks to start with are in the [issues](https://github.com/ismid67/prismpass-ecosystem/issues). Findings and checks help me most: I cannot judge code changes myself. Do not put a new weakness in an issue; report it privately, see `SECURITY.md`.
 
 Being credited as the originator is enough for me. I would appreciate being kept informed, including if you conclude that something does not work. Everyone who uses this gets the same rights.
 
@@ -148,13 +166,7 @@ Known limitation: the account of server A has ALL PRIVILEGES on its own database
 
 ## Running the proof test
 
-Requires Node.js 22 or later. From the repository root:
-
-```
-cd circuits && npm ci && cd ..
-cd b-server && npm ci --omit=dev && cd ..
-node scripts/proof-test.mjs
-```
+The commands are under "Try the proofs yourself" above.
 
 For each circuit (A, A-G, b3, 18plus) the script makes one valid proof and checks it, and then tries attempts that must fail: a wrong private value, a changed public signal, and for 18plus an age below the limit and a leaf that is not in the tree. It exits with code 0 only if every expectation holds.
 
@@ -163,6 +175,8 @@ npm audit reports known advisories in the locked dependencies (checked 24 Decemb
 This README does not describe how to run the servers.
 
 ## Compiling the circuits
+
+The comments in the circuits are in English. The names in the code are Dutch, as in the running version: `geboortejaar` (year of birth), `huidig_jaar` (current year), `drempel` (threshold), `blad` (leaf), `pad` (path), `richting` (direction), `knoop` (node), `links` and `rechts` (left and right), `leeftijd` (age), `ondergrens` and `bovengrens` (lower and upper bound), `root_van_merkle` (Merkle root).
 
 With circom 2.2.3, from `circuits/` after `npm ci`:
 

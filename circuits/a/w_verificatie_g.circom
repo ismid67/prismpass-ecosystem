@@ -2,67 +2,67 @@ pragma circom 2.0.0;
 
 /*
  * w_verificatie_g.circom
- * PrismPass — ZKP Bewijs-van-kennis-van-W Circuit, G-getagde variant
+ * PrismPass — ZKP Proof-of-Knowledge-of-W Circuit, G-tagged variant
  * I. Smid-Woelders
  *
- * Bewijst: de opsteller kent een W die, samen met het publiek bekende N_G,
- * de EKey-precursor G oplevert — zonder W zelf te onthullen.
+ * Proves: the prover knows a W that, together with the publicly known N_G,
+ * yields the EKey precursor G — without revealing W itself.
  *
- * Analoog aan w_verificatie.circom (C-pad, DOMAIN_TAG_LEGACY/C), maar met
- * PoseidonEx(2,1) rechtstreeks geïnstantieerd en initialState=2
- * (DOMAIN_TAG_G, vastgesteld en niet heropend).
- * Geen tweede
- * permutatie-aanroep — squeeze-B-classificatie blijft intact.
+ * Analogous to w_verificatie.circom (C path, DOMAIN_TAG_LEGACY/C), but with
+ * PoseidonEx(2,1) instantiated directly and initialState=2
+ * (DOMAIN_TAG_G, settled and not reopened).
+ * No second
+ * permutation call — squeeze-B classification remains intact.
  *
  * N_G = HKDF-SHA256(client_random, server_random, "PrismPass-N_G-v1"),
- * client-side samengesteld, 253-bit-truncatie (Model C, N_G-formule,
- * ongewijzigd, hier niet heropend).
+ * composed on the client side, 253-bit truncation (Model C, N_G formula,
+ * unchanged, not reopened here).
  *
- * X-signaal (4D-onderzoek): server_random zelf, herschreven als
- * veldelement — dezelfde rol als N2 bij C. Reden: de bestaande serverzijdige
- * eigendomscontrole (/api/zkp/verifieer-login, regel ~650-659) vergelijkt een
- * publiek signaal via directe BigInt-gelijkheid tegen de rauwe nonce-hex.
- * N_G is een HKDF-afgeleide waarde, dus géén rauwe nonce — kan die
- * vergelijking dus nooit zelf doorstaan. X draagt daarom de rauwe
- * nonce-waarde, zodat een (toekomstig, zelfstandig) G-verificatie-endpoint
- * dezelfde eigendomscontrole-mechaniek kan hergebruiken.
+ * X signal (4D investigation): server_random itself, rewritten as a
+ * field element — the same role as N2 for C. Reason: the existing server-side
+ * ownership check (/api/zkp/verifieer-login, line ~650-659) compares a
+ * public signal by direct BigInt equality against the raw nonce hex.
+ * N_G is an HKDF-derived value, so NOT a raw nonce — and can therefore
+ * never pass that comparison itself. X therefore carries the raw
+ * nonce value, so that a (future, standalone) G verification endpoint
+ * can reuse the same ownership check mechanism.
  *
- * Kwadratische constraint (xBinding <== X * X), zelfde reden als bij N2:
- * X gaat niet de Poseidon-hash in, dus een lineaire doorvoer zou door
- * circom's optimizer worden weggeoptimaliseerd tot een triviale alias
- * (bevestigd bij een eerdere poging met N2, zie w_verificatie.circom).
+ * Quadratic constraint (xBinding <== X * X), same reason as for N2:
+ * X does not go into the Poseidon hash, so a linear pass-through would be
+ * optimized away by circom's optimizer to a trivial alias
+ * (confirmed in an earlier attempt with N2, see w_verificatie.circom).
  *
- * De server ontvangt:
- *   - N_G (publiek, sessie-vers, gaat de Poseidon-hash in)
- *   - G   (publiek, opgeslagen/afgeleide EKey-precursor)
- *   - X   (publiek, server_random als veldelement — sessiebinding, gaat NIET
- *          de Poseidon-hash in)
+ * The server receives:
+ *   - N_G (public, session-fresh, goes into the Poseidon hash)
+ *   - G   (public, stored/derived EKey precursor)
+ *   - X   (public, server_random as a field element — session binding, does NOT
+ *          go into the Poseidon hash)
  *
- * De server ontvangt NOOIT:
- *   - W zelf (private input, de PRF-bronwaarde)
+ * The server NEVER receives:
+ *   - W itself (private input, the PRF source value)
  */
 
 include "node_modules/circomlib/circuits/poseidon.circom";
 
 template WVerificatieG() {
 
-    // ── Private input (verlaat het apparaat nooit) ────────────────────
-    signal input W;    // PRF-afgeleide bronwaarde, 253-bit veldelement
+    // ── Private input (never leaves the device) ───────────────────────
+    signal input W;    // PRF-derived source value, 253-bit field element
 
-    // ── Public inputs (server mag deze kennen) ────────────────────────
-    signal input N_G;  // HKDF(client_random, server_random) — sessie-vers
+    // ── Public inputs (the server may know these) ─────────────────────
+    signal input N_G;  // HKDF(client_random, server_random) — session-fresh
     signal input G;    // Poseidon_tag2(W, N_G)
-    signal input X;    // server_random als veldelement — sessiebinding, niet in Poseidon
+    signal input X;    // server_random as a field element — session binding, not in Poseidon
 
-    // ── Constraint: G = Poseidon met initialState=2 (DOMAIN_TAG_G) ────
+    // ── Constraint: G = Poseidon with initialState=2 (DOMAIN_TAG_G) ───
     component hasher = PoseidonEx(2, 1);
     hasher.initialState <== 2;
     hasher.inputs[0] <== W;
     hasher.inputs[1] <== N_G;
     hasher.out[0] === G;
 
-    // ── Constraint: X-binding (kwadratisch, niet weg te optimaliseren
-    // tot een simpele alias — zie toelichting bovenaan) ───────────────
+    // ── Constraint: X binding (quadratic, cannot be optimized away
+    // to a simple alias — see explanation at the top) ─────────────────
     signal xBinding;
     xBinding <== X * X;
 }

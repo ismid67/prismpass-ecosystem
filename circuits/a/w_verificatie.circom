@@ -2,58 +2,58 @@ pragma circom 2.0.0;
 
 /*
  * w_verificatie.circom
- * PrismPass — ZKP Bewijs-van-kennis-van-W Circuit
+ * PrismPass — ZKP Proof-of-Knowledge-of-W Circuit
  * I. Smid-Woelders
  *
- * Bewijst: de opsteller kent een W die, samen met het publiek bekende N1,
- * het opgeslagen commitment C oplevert — zonder W zelf te onthullen.
+ * Proves: the prover knows a W that, together with the publicly known N1,
+ * yields the stored commitment C — without revealing W itself.
  *
- * Vervolg op de registratie-uitbreiding (C = Poseidon(W, N1), opgeslagen in
- * credentials.poseidon_c) — dit circuit is de verificatiestap die daarop
- * voortbouwt. Zelfde Poseidon(2)-opzet als het bewezen KeuzeCommitment-
+ * Follow-up to the registration extension (C = Poseidon(W, N1), stored in
+ * credentials.poseidon_c) — this circuit is the verification step that
+ * builds on it. Same Poseidon(2) setup as the proven KeuzeCommitment
  * circuit (keuze_commitment.circom).
  *
- * De server ontvangt:
- *   - N1 (publiek, tagId — permanent per account, geen geheimhoudingsvereiste)
- *   - C  (publiek, opgeslagen commitment uit de registratie)
- *   - N2 (publiek, sessie-nonce — uitsluitend ter binding van dit bewijs aan
- *         de huidige sessie; gaat NIET de Poseidon-hash in)
+ * The server receives:
+ *   - N1 (public, tagId — permanent per account, no secrecy requirement)
+ *   - C  (public, stored commitment from the registration)
+ *   - N2 (public, session nonce — solely to bind this proof to
+ *         the current session; does NOT go into the Poseidon hash)
  *
- * De server ontvangt NOOIT:
- *   - W zelf (private input, de PRF-bronwaarde)
+ * The server NEVER receives:
+ *   - W itself (private input, the PRF source value)
  *
- * Geen categorie-achtige output nodig zoals bij KeuzeCommitment — geldig of
- * ongeldig volgt uit de Poseidon-constraint plús de N2-doorvoer-constraint
- * hieronder.
+ * No category-like output needed as in KeuzeCommitment — valid or
+ * invalid follows from the Poseidon constraint plus the N2 pass-through
+ * constraint below.
  *
- * N2-binding: een kwadratische constraint (n2Binding <== N2 * N2) forceert
- * N2 in een echte R1CS-rij, zonder N2 in de Poseidon-hash op te nemen.
- * BELANGRIJK: een simpele lineaire doorvoer (n2Binding <== N2) volstaat NIET
- * — circom's optimizer elimineert zo'n triviale 1-op-1-alias volledig (bij
- * een eerdere poging kreeg n2Binding daardoor witness-index -1 in het .sym-
- * bestand: compleet verwijderd, geen constraint, identieke R1CS-hash als
- * zonder de regel). Een kwadratische constraint kán niet worden weg-
- * geoptimaliseerd tot een simpele alias, en geeft N2 zo een niet-triviale
- * kolom in de constraint-matrix. Daardoor verifieert een bewijs alleen nog
- * bij precies de N2-waarde waarmee het gemaakt is — een bewijs met N2_a
- * verifieert niet meer tegen publieke input N2_b (geverifieerd).
- * De single-use-afdwinging van N2 blijft daarnaast server-side
- * geregeld (bestaande code, hier niet aangeraakt) — dit circuit voegt de
- * cryptografische binding toe die daar los van staat.
+ * N2 binding: a quadratic constraint (n2Binding <== N2 * N2) forces
+ * N2 into a real R1CS row, without including N2 in the Poseidon hash.
+ * IMPORTANT: a simple linear pass-through (n2Binding <== N2) is NOT enough
+ * — circom's optimizer eliminates such a trivial 1-to-1 alias completely (in
+ * an earlier attempt this gave n2Binding witness index -1 in the .sym
+ * file: completely removed, no constraint, identical R1CS hash to
+ * the one without the line). A quadratic constraint cannot be optimized
+ * away to a simple alias, and so gives N2 a non-trivial
+ * column in the constraint matrix. As a result a proof now only verifies
+ * with exactly the N2 value it was made with — a proof with N2_a
+ * no longer verifies against public input N2_b (verified).
+ * In addition, the single-use enforcement of N2 remains handled on the
+ * server side (existing code, not touched here) — this circuit adds the
+ * cryptographic binding, which is separate from that.
  */
 
-// Poseidon hash functie (circomlib)
+// Poseidon hash function (circomlib)
 include "node_modules/circomlib/circuits/poseidon.circom";
 
 template WVerificatie() {
 
-    // ── Private input (verlaat het apparaat nooit) ────────────────────
-    signal input W;    // PRF-afgeleide bronwaarde, 253-bit veldelement
+    // ── Private input (never leaves the device) ───────────────────────
+    signal input W;    // PRF-derived source value, 253-bit field element
 
-    // ── Public inputs (server mag deze kennen) ────────────────────────
-    signal input N1;   // tagId — permanent per account, publiek
-    signal input C;    // Poseidon(W, N1) — opgeslagen bij registratie
-    signal input N2;   // sessie-nonce — alleen bewijsbinding, niet in Poseidon
+    // ── Public inputs (the server may know these) ─────────────────────
+    signal input N1;   // tagId — permanent per account, public
+    signal input C;    // Poseidon(W, N1) — stored at registration
+    signal input N2;   // session nonce — proof binding only, not in Poseidon
 
 
     // ── Constraint: C = Poseidon(W, N1) ───────────────────────────────
@@ -62,8 +62,8 @@ template WVerificatie() {
     hasher.inputs[1] <== N1;
     hasher.out === C;
 
-    // ── Constraint: N2-binding (geen Poseidon; kwadratisch, niet weg te
-    // optimaliseren tot een simpele alias — zie toelichting bovenaan) ──
+    // ── Constraint: N2 binding (no Poseidon; quadratic, cannot be
+    // optimized away to a simple alias — see explanation at the top) ──
     signal n2Binding;
     n2Binding <== N2 * N2;
 }
