@@ -3,7 +3,7 @@
 This repository is a snapshot of work in progress (December 2026).
 
 **A login that only opens when three things meet. A working prototype, offered to anyone who can take it further.**
-I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 28 December 2026
+I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 29 December 2026
 
 ## One login, three things
 
@@ -72,6 +72,7 @@ Someone who wants to find out whether this holds, and build on it. **Please test
 2. **Relayed tap:** a tap with another phone completes a login (tested 28 December 2026). How can the server tell that the tag is really there, probably with a dedicated app?
 3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be? A soft check with a cookie refuses a tap that comes from the browser of a different login. A strict check would also refuse good logins and was deliberately not built, see `experiments/cookie-test-2026-12-28/`.
 4. **Recovery:** how to replace a lost tag without the passkey alone being able to do it?
+5. **A replacement for Groth16 on BN254** that still runs in a phone browser. This has not been investigated yet.
 
 Being credited as the originator is enough for me. I would appreciate being kept informed, including if you conclude that something does not work. Everyone who uses this gets the same rights.
 
@@ -80,6 +81,7 @@ Being credited as the originator is enough for me. I would appreciate being kept
 This is a prototype, not a product. I did almost all the testing on phones myself; the Android tests were done by a second person, supervised. There has been no independent assessment, no cryptographic review and no penetration test. Known limits:
 
 - the trusted setup has a single contribution per phase and all tags share one test key: both must be replaced before real use;
+- all proofs use Groth16 on the BN254 curve. On 6 December 2026 the Ethereum Foundation warned that BN254 should be treated as insecure, also against ordinary computers. An attack method with a cost estimate has since appeared; as far as is known on 29 December 2026, it has not been carried out on BN254 itself. A new setup does not solve this; the curve itself must be replaced before real use, and no new circuits will be added on it. A login also needs the passkey and the tag, but the age in the age proof rests on the proof alone;
 - there is no account recovery yet;
 - a tap shows that a phone has read the tag, not that the tag is there at that moment, nor that it is near the phone on which you log in; coercion is not detected;
 - someone with your phone, its code and your tag is likely to get in;
