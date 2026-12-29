@@ -11,7 +11,7 @@ pragma circom 2.0.0;
  * Follow-up to the registration extension (C = Poseidon(W, N1), stored in
  * credentials.poseidon_c) — this circuit is the verification step that
  * builds on it. Same Poseidon(2) setup as the proven KeuzeCommitment
- * circuit (keuze_commitment.circom).
+ * circuit (not included in this repository).
  *
  * The server receives:
  *   - N1 (public, tagId — permanent per account, no secrecy requirement)
@@ -26,20 +26,20 @@ pragma circom 2.0.0;
  * invalid follows from the Poseidon constraint plus the N2 pass-through
  * constraint below.
  *
- * N2 binding: a quadratic constraint (n2Binding <== N2 * N2) forces
- * N2 into a real R1CS row, without including N2 in the Poseidon hash.
- * IMPORTANT: a simple linear pass-through (n2Binding <== N2) is NOT enough
- * — circom's optimizer eliminates such a trivial 1-to-1 alias completely (in
- * an earlier attempt this gave n2Binding witness index -1 in the .sym
- * file: completely removed, no constraint, identical R1CS hash to
- * the one without the line). A quadratic constraint cannot be optimized
- * away to a simple alias, and so gives N2 a non-trivial
- * column in the constraint matrix. As a result a proof now only verifies
- * with exactly the N2 value it was made with — a proof with N2_a
- * no longer verifies against public input N2_b (verified).
- * In addition, the single-use enforcement of N2 remains handled on the
- * server side (existing code, not touched here) — this circuit adds the
- * cryptographic binding, which is separate from that.
+ * N2 binding: a quadratic constraint (n2Binding <== N2 * N2) puts N2 in a
+ * real R1CS row, without including N2 in the Poseidon hash. circom's
+ * optimizer removes a simple linear pass-through (n2Binding <== N2)
+ * completely, so that form would add nothing to the circuit.
+ * Corrected on 29 December 2026: an earlier version of this comment said
+ * that a proof is bound to N2 only because of this constraint. That was
+ * too strong. The setup in snarkjs 0.7.6 adds its own row for every public
+ * input (zkey_new.js). Measured: without this constraint, and also with the
+ * linear form, a proof made with one N2 was still rejected for five other
+ * values of N2. The constraint stays as an extra safeguard; it does no
+ * harm.
+ * In addition, the server enforces that N2 is used only once (existing
+ * code, outside this circuit).
+ *
  */
 
 // Poseidon hash function (circomlib)

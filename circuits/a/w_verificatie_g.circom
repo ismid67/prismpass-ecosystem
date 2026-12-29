@@ -20,17 +20,17 @@ pragma circom 2.0.0;
  *
  * X signal (4D investigation): server_random itself, rewritten as a
  * field element — the same role as N2 for C. Reason: the existing server-side
- * ownership check (/api/zkp/verifieer-login, line ~650-659) compares a
- * public signal by direct BigInt equality against the raw nonce hex.
+ * ownership check (/api/zkp/verifieer-login in a-server/index.mjs) converts a
+ * public signal to hex and looks it up among the raw nonces of the session.
  * N_G is an HKDF-derived value, so NOT a raw nonce — and can therefore
  * never pass that comparison itself. X therefore carries the raw
- * nonce value, so that a (future, standalone) G verification endpoint
+ * nonce value, so that the separate G endpoint (/api/zkp/verifieer-g)
  * can reuse the same ownership check mechanism.
  *
- * Quadratic constraint (xBinding <== X * X), same reason as for N2:
- * X does not go into the Poseidon hash, so a linear pass-through would be
- * optimized away by circom's optimizer to a trivial alias
- * (confirmed in an earlier attempt with N2, see w_verificatie.circom).
+ * Quadratic constraint (xBinding <== X * X), same role as for N2: X does not
+ * go into the Poseidon hash. Corrected on 29 December 2026: this is an extra
+ * safeguard, not the only binding. Measured in the same way as for N2, see
+ * the explanation in w_verificatie.circom.
  *
  * The server receives:
  *   - N_G (public, session-fresh, goes into the Poseidon hash)

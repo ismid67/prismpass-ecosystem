@@ -75,8 +75,8 @@ The old SQL files of B are in `b-server/sql/history/`; they are historical migra
 | `id-host/zk/prismid_b3_final.zkey` | id host, live files | `6f61d466c5759fbb68d89907ccc8700684ec273fe9e250c1a119aa3cfe5c8080` | `6f61d466c5759fbb68d89907ccc8700684ec273fe9e250c1a119aa3cfe5c8080` | equal |
 | `id-host/zk/prismid_18plus.wasm` | id host, live files | `0dc0da93f1abdc6c495b42687a8d2ba67c4f5bd44abe69b433eaa8e921df5fe9` | `0dc0da93f1abdc6c495b42687a8d2ba67c4f5bd44abe69b433eaa8e921df5fe9` | equal |
 | `id-host/zk/prismid_18plus_final.zkey` | id host, live files | `0fb50b96147d73ec9466798a755333dd40bb4f12f82c76db12e93b845b373780` | `0fb50b96147d73ec9466798a755333dd40bb4f12f82c76db12e93b845b373780` | equal |
-| `circuits/a/w_verificatie.circom` | A, circuit source | `35bff65c204398ea77abd15b98249ba595014badb7069226ce7352f341f7b221` | `da7408e8326c8da3e37d1c1a1776ca5a3aea0bdad7542a152dca9c7ca23d35ae` | comment only changed |
-| `circuits/a/w_verificatie_g.circom` | A, circuit source | `b73e286356219e46eade325531bbd14b550977f83ba23e77c19d1981ce07d323` | `abd580824772664563f4080d3fa0ad8172e71855e021a799792789bd37bc12f4` | comment only changed |
+| `circuits/a/w_verificatie.circom` | A, circuit source | `35bff65c204398ea77abd15b98249ba595014badb7069226ce7352f341f7b221` | `855977b4728b388bb0d503f142b5649f0ba5fcd542a5e6d0bcb3c47b9428eaed` | comment only changed |
+| `circuits/a/w_verificatie_g.circom` | A, circuit source | `b73e286356219e46eade325531bbd14b550977f83ba23e77c19d1981ce07d323` | `3c76109c24804c52e042875137bf2b736c648f46c7546559fdf0871c9535729f` | comment only changed |
 | `circuits/b/prismid_b3.circom` | b3, circuit source | `cf64d48a542d0834e73b4b5bbee9e89a8e1912e6462f49b1b84ae46839936f75` | `0ea8ad324e58c037aae7c84d4f5cf56504136fc8df3fdfa97e56486ada30e271` | comment only changed |
 | `circuits/b/prismid_18plus.circom` | 18plus, circuit source | `2b6f1aa0bef0fec8169a7ee9d0bd5c8a6397fd4e60ceb32c0dbfa0cc77e9dc77` | `cff9181ac2456d512c183d5f7e383fcd81e1c6cf7cf345f675e48909d5182527` | comment only changed |
 | `circuits/b/prismid_18plus_template.circom` | 18plus, circuit source | `d6d03e1e0588dd1415d8937a75078b29971ad3a223146dfc0d17f90f79e3ea4a` | `77af7f4687b22fe619435ef9d707ddfdb5af3cb2b5247be423362097c8874044` | comment only changed |
@@ -92,10 +92,11 @@ This file itself is not listed.
 
 | File | sha256 |
 |---|---|
+| `.gitattributes` | `8ad23f2d4da188918cad8f1a70c1d0655c95cc5f8063a697d5f1929020c8971a` |
 | `.gitignore` | `f22ee5655d52e97362308e071fc32f885560d5491bf1c4d8cc0d3f08abdfa204` |
 | `LICENSE` | `589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2` |
 | `LICENSE-docs` | `2f195fffa337f0779ba46c6e012520c82280ec9251a9d69ddc509128557e8198` |
-| `README.md` | `850e2df20dd66363c5ffd79588b0d1fed1c6181c5aca7592a980ffd01f779808` |
+| `README.md` | `4fa2fb4e26227aff3a2688e6ae275b7041ac2abc5b56fedd49d5453caf31d474` |
 | `SECURITY.md` | `22f9f3e39821e03350d898aa14a21fb02afefdb92e695363c101ec11a8d1518f` |
 | `THIRD_PARTY_NOTICES.md` | `49719c0f607a6b2665813a7c6694bc78cca2188f4da8d2a467b684bd2f1e1519` |
 | `a-server/.env.example` | `b46dabc3ec4f16a3fda57c81483d2609240e7ffeeaac9b47bb2c0b33182ff711` |

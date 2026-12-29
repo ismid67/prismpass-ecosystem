@@ -76,7 +76,19 @@ npm ci --omit=dev --prefix b-server
 node scripts/proof-test.mjs
 ```
 
-The script makes a valid proof for each of the four circuits, and then tries forgeries that must fail. You will see six lines starting with `ERROR`: those are the failed forgeries, and they are expected. It worked if the last line says `all expectations hold`.
+Run the last three commands inside the `prismpass-ecosystem` folder. If `npm ci` asks for a package-lock.json, you are in the wrong folder. npm also reports known vulnerabilities in the libraries; do not run `npm audit fix`, because it changes the pinned versions.
+
+It worked if you see 18 lines starting with `PASS` and the last line says `all expectations hold`. What the lines mean:
+
+| You see | It means |
+|---|---|
+| valid proof is created / verifies | An honest proof can be made and is accepted |
+| changed public signal is rejected | Someone changes a public value afterwards: refused |
+| wrong private value gives no proof | Someone does not know the secret: no proof can be made |
+| age below the limit gives no proof | The number is too low: no proof can be made |
+| leaf not in the tree gives no proof | The entry is not on the issuer's list: no proof can be made |
+
+The six lines starting with `ERROR` are expected: each one is an attempt that must fail, and the `PASS` line below it confirms that it did.
 
 This shows that the proofs work as described. It does not show that the design is secure. A full login needs your own domain, two databases and a programmed NFC tag; there is no guide for that yet.
 
