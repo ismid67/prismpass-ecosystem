@@ -3,7 +3,7 @@
 This repository is a snapshot of work in progress (December 2026).
 
 **A login that only opens when three things meet. A working prototype, offered to anyone who can take it further.**
-I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 29 December 2026
+I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 30 December 2026
 
 ## One login, three things
 
@@ -54,7 +54,7 @@ The full login works. These refusals have not yet been tested by anyone independ
 
 A website often only needs to know that you are old enough. It usually gets far more: a birth date or a copy of an identity document.
 
-In the PrismPass prototype the browser proves "old enough" with a zero-knowledge proof. **The PrismID server receives a proof that is valid or not valid, not the birth year.** In this demo you enter your own age. The simulated issuer does not check it, so PrismPass does not know how old you really are. The threshold is 19 and not 18, because the demo works only with the year and not with the birthday. The answer comes from PrismID itself; a shop or other service that receives it does not exist yet. Do not use it for real age checks.
+In the PrismPass prototype the browser proves "old enough" with a zero-knowledge proof. **The PrismID server receives a proof that is valid or not valid, not the birth year.** In this demo you enter your own age. The simulated issuer does not check it, so PrismPass does not know how old you really are. The threshold is 19 and not 18, because the demo works only with the year and not with the birthday. The circuit itself accepts any threshold and year. Both are visible in the proof, and the server accepts only threshold 19 and the current year. The answer comes from PrismID itself; a shop or other service that receives it does not exist yet. Do not use it for real age checks.
 
 ## It runs
 
@@ -99,7 +99,7 @@ Someone who wants to find out whether this holds, and build on it. **Please test
 1. **Try to break the central idea:** get in with only the passkey.
 2. **Relayed tap:** a tap with another phone completes a login (tested 28 December 2026). How can the server tell that the tag is really there, probably with a dedicated app?
 3. **Binding:** proof and tap are checked together, but not cryptographically bound. Can they be? A soft check with a cookie refuses a tap that comes from the browser of a different login. A strict check would also refuse good logins and was deliberately not built, see `experiments/cookie-test-2026-12-28/`.
-4. **Recovery:** how to replace a lost tag without the passkey alone being able to do it?
+4. **A key for every tag:** all tags now share one test key. How should each tag get its own key, and where should the master key be kept?
 5. **A replacement for Groth16 on BN254** that still runs in a phone browser. This has not been investigated yet.
 
 Small tasks to start with are in the [issues](https://github.com/ismid67/prismpass-ecosystem/issues). Findings and checks help me most: I cannot judge code changes myself. Do not put a new weakness in an issue; report it privately, see `SECURITY.md`.
@@ -112,7 +112,7 @@ This is a prototype, not a product. I did almost all the testing on phones mysel
 
 - the trusted setup has a single contribution per phase and all tags share one test key: both must be replaced before real use;
 - all proofs use Groth16 on the BN254 curve. On 6 December 2026 the Ethereum Foundation warned that BN254 should be treated as insecure, also against ordinary computers. An attack method with a cost estimate has since appeared; as far as is known on 29 December 2026, it has not been carried out on BN254 itself. A new setup does not solve this; the curve itself must be replaced before real use, and no new circuits will be added on it. A login also needs the passkey and the tag, but the age in the age proof rests on the proof alone;
-- there is no account recovery yet;
+- there is no account recovery, by design. If you lose your passkey or your tag, you start again with a new tag and a new account, and everything linked to the old account is lost. A way back in with only one of the two would also be a way in for whoever holds that one. If your passkey moves to your new phone, your tag should keep working: this was tested on 29 December 2026 with a passkey shared to a second iPhone, not yet with a real change of phone;
 - a tap shows that a phone has read the tag, not that the tag is there at that moment, nor that it is near the phone on which you log in; coercion is not detected;
 - someone with your phone, its code and your tag is likely to get in;
 - the server can link the logins of one account, and stores the tag's chip identifier;
