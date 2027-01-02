@@ -1,6 +1,6 @@
 # Threat model
 
-**Draft v2, 2 January 2027.** Describes the code at commit `5cb4f8f`. This is a prototype. There has been no independent assessment, no cryptographic review and no penetration test.
+**Draft v3, 2 January 2027.** Describes the code at commit `5cb4f8f`. This is a prototype. There has been no independent assessment, no cryptographic review and no penetration test.
 
 This page says what PrismPass promises, what it does not promise, and what is still open. It is not a complete list of weaknesses.
 
@@ -18,6 +18,17 @@ For the main open points it also gives three things:
 | Open | Not solved, or not known |
 
 **Tag signature:** what the tag produces each time it is read: a web link with its chip number and a counter, both encrypted, and a check value made with a secret key. The chip maker calls this a SUN message. Technically the check value is a message authentication code (MAC), not a public-key signature. It is the tag that signs, not the user: a tag also signs when a stranger reads it.
+
+## Where trust changes hands
+
+| From → to | What passes | What you have to trust or accept |
+|---|---|---|
+| Tag → phone | A tag signature | Nothing stops another phone from reading the tag |
+| Phone → server | Passkey answer, proof, tag signature | That the page is honest. The server also supplies the code that runs in your browser, so a dishonest or hacked server could send a page that passes on your secret |
+| Phone → cloud account | A copy of the passkey, if you synchronise it | The provider, and how well that account is protected |
+| Server A → PrismID | Account ID and account value; status and start time of the session, and a hash of its number; ID and public key of the passkey; two random numbers that your phone needs for the proof. Not the chip number. Your browser also passes on the session number itself; PrismID stores only the hash | The operator: both run on one machine |
+| Issuer → PrismID | The list of entries | The issuer. In the demo it is simulated and runs inside PrismID |
+| Tag writer → tag | The secret key | The originator, and the app used to write the tag |
 
 ## 1. What a login shows
 
@@ -138,15 +149,16 @@ The server receives no name, e-mail address, password, face or fingerprint, and 
 
 ### 8.1 Logins of one account
 
-- **Cause:** the server must recognise a returning account. For that it stores fixed values: the public key of the passkey, the account value, and the chip number and last counter of the tag. Without them it cannot check the passkey, and cannot refuse an old tag signature.
+- **Cause:** the server must recognise a returning account. For that it stores fixed values: the public key of the passkey, the account value, two random numbers made at enrolment (N1 and the salt), and the chip number and last counter of the tag. Without them it cannot check the passkey, your phone cannot make the proof, and an old tag signature cannot be refused. N1 is called `tag_id` in the code, but it is not the number of the tag. Section 8.6 has the full list.
 - **Consequence:** it can link all logins of one account. Example: you log in on Monday at home and on Friday in a hotel. The server does not know your name, but it sees that both logins belong to the same account.
 - **Why not yet:** hiding this from the server itself needs a different kind of login, in which the server can check that you may enter without seeing which account it is. That is not part of this prototype. (Open)
 
-**Between organisations.** If organisations each ran their own PrismPass, with their own domain and database, they could not link accounts through the passkey: it is different for every domain. They could through the tag, if you use the same one. (Derived)
+**Between organisations.** If organisations each ran their own PrismPass, with their own domain and database, they could not link accounts through the passkey: it is different for every domain. N1, the salt and the session number are random numbers that each server makes itself, so they would differ too. They could link accounts through the chip number of the tag, if you use the same tag and they compare their databases. (Derived)
 
 ### 8.2 The chip number of the tag
 
-- **Cause:** the chip number is set by the chip maker and never changes. The tag sends it, encrypted, with every tap. The server decrypts it and stores it with the account when the tag is linked.
+- **Cause:** the chip number is set by the chip maker and never changes. The tag sends it, encrypted, with every tap. The server decrypts it and stores it with the account when the tag is linked. While the tap route is on, the server also stores a hash of the chip number and the highest counter of every tag with a valid signature, linked or not. The code never deletes that row. (Code)
+- **Other websites:** a tap opens one fixed address, that of PrismPass. Another website does not get the tag signature by itself. But the encryption only protects the link: an app that reads the tag can probably see the chip number without any key. In Chrome on Android a website can ask for it too, if you give permission and hold the tag to the phone. (Derived, not tested)
 - **Consequence:** the same tag can be recognised wherever its chip number is stored.
 - **Why not yet:** there is now one server and one database, so there is nothing to compare with. Whether there should be one tag for all organisations or one per organisation has not been decided. (Open)
 
@@ -175,6 +187,31 @@ The web server log keeps IP address, browser, time and requested address for 14 
 - **Cause:** the server does not check whether a tag was really issued (section 4).
 - **Consequence:** without the list, a made-up tag is not recognised if the key leaks. With a list that also holds names, a person could be linked to an account. That is why names are ruled out in advance.
 - **Why not yet:** there are only a few tags, all written by the originator, and every new account is released by hand. That is the check for now. The list is needed as soon as tags go to people the originator does not know, or when accounts are released automatically. (Open)
+
+### 8.6 What the servers store
+
+Read from the code. What the web server writes, and how long logs are kept, are settings of the server; where they were measured, the date is given.
+
+| What | Contents | How long |
+|---|---|---|
+| Account | Account ID; ID, public key and counter of the passkey; account value; N1; salt; chip number and last counter of the tag; time of creation; whether the account is released | No end date, also when linking the tag was not finished. The code has no route to delete an account |
+| Tag | Hash of the chip number, highest counter, state of the linking. The hash is made without a secret key, so someone with the database can probably find the number by trying (Derived, not tested). While a tag is being linked also the counter at the start, the account ID, a hash of a cookie, and times | The row stays. The linking data are cleared after linking or when the time is up |
+| Session | Session number, account ID, status, result of the proof, start time, and a random token after a completed login | Until you log out, close or leave the profile page, or log in again. It is valid for at most 24 hours, but an abandoned session is not cleaned up |
+| One-time login code | The code, the session number, times, and whether it has been used | A few minutes |
+| Tap at login | A hash of the one-time code, number of the attempt, kind of tap, outcome, date | 30 days |
+| PrismID: access code | Hashes of the access code, the session number and the challenge; account ID, service, times | A few minutes |
+| PrismID: list of the simulated issuer | Derived codes and the time of the last change; no names and no years of birth | Until it is erased |
+| Web server logs of `prismpass.nl`, for requests and for errors | IP address, browser, time, requested address. During a login that address contains the session number and the one-time code (measured in October 2026) | 14 days |
+| Web server log of the tap address | Time, path, result and size. No IP address and no tag signature (measured on 9 December 2026) | Not checked |
+| Logs of the two applications | Messages, counts, timings and short error texts; at the start also the name of the database and of its database account. No IP address, session number or user account was found in the code that writes them | 14 days for the login server; not checked for PrismID |
+| Malformed proofs | Time and kind of error, for one of the two login proofs | At most two files of about 5 MB; no limit in time |
+| Database change log | Every change to the rows above, including rows that have been deleted | 30 days |
+
+The session number is a new random number at every login. Within `prismpass.nl` it is one session, also for PrismID.
+
+**In memory.** The login server also holds values in memory, some of them until it restarts: of accounts that have logged in, the account ID, N1, and the ID, public key and counter of the passkey; of logins and enrolments in progress, the random values that belong to them, such as N1 and the salt.
+
+**Not checked for this list:** back-ups, log files that were set aside, the web server log of PrismID, and older tables in the live database that this code does not use.
 
 ## 9. The age proof
 

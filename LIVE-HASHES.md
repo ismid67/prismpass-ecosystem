@@ -96,10 +96,10 @@ This file itself is not listed.
 | `.gitignore` | `f22ee5655d52e97362308e071fc32f885560d5491bf1c4d8cc0d3f08abdfa204` |
 | `LICENSE` | `589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2` |
 | `LICENSE-docs` | `2f195fffa337f0779ba46c6e012520c82280ec9251a9d69ddc509128557e8198` |
-| `README.md` | `f3c2c19bfaf7033a14a87bee35bd1f5e23c6b70e6b680704fab82c31a97641a9` |
+| `README.md` | `30eb4606e478b5037c062d9efa5f295294d1d8afebbbd0efecad721f9a5ef862` |
 | `SECURITY.md` | `22f9f3e39821e03350d898aa14a21fb02afefdb92e695363c101ec11a8d1518f` |
 | `THIRD_PARTY_NOTICES.md` | `49719c0f607a6b2665813a7c6694bc78cca2188f4da8d2a467b684bd2f1e1519` |
-| `THREAT_MODEL.md` | `2769941de82174a8199f12f02bbce9a52c53361495cd7a77031f51366141490e` |
+| `THREAT_MODEL.md` | `5e50624e438b7799d05dff1eb6e033c68f7cb193f1dc32dd1bd664bdf6ec8647` |
 | `a-server/.env.example` | `b46dabc3ec4f16a3fda57c81483d2609240e7ffeeaac9b47bb2c0b33182ff711` |
 | `b-server/sql/history/README.md` | `1ddc61fd7646213f525d2631e89c161e8299d19e09fe4353bfd9f89a37c02d0d` |
 | `experiments/cookie-test-2026-12-28/README.md` | `cf088474114b983995ec7ed863cb6c5329bc5005f6cbd5dbee2d2961b592db6d` |

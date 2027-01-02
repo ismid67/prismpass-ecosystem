@@ -174,6 +174,8 @@ Server B (account `prismid_b`) has no direct rights on the database of A. It rea
 | `brug_uitgifte` | `code` (result of issuing a bridge token) |
 | `brug_opruimen` | `verwijderd` (number of removed bridge tokens) |
 
+`tag_id` is N1: a random number that the server makes once for each account and that does not change. It is not the chip number of the tag. That is stored in `nfc_uid`, which server B cannot read.
+
 Known limitation: the account of server A has ALL PRIVILEGES on its own database `prismpass_prod`, which is more than A needs.
 
 ## Running the proof test
