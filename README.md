@@ -1,9 +1,9 @@
 # PrismPass: you, your phone and a tag in your hand
 
-This repository is a snapshot of work in progress (December 2026).
+This repository is a snapshot of work in progress (January 2027).
 
 **A login that only opens when three things meet. A working prototype, offered to anyone who can take it further.**
-I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 30 December 2026
+I. Smid-Woelders, Zwolle, the Netherlands · contact@prismpass.nl · 2 January 2027
 
 ## One login, three things
 
@@ -45,10 +45,10 @@ This is how PrismPass is designed to answer:
 
 Two known gaps:
 
-- **A link read earlier.** The tag does not have to be with you at that moment. Someone who read a link from your tag earlier can use it once, until you tap with the tag at PrismPass again.
+- **A link read earlier.** The tag does not have to be with you at that moment. Someone who read links from your tag earlier can use each of them once, in the order in which they were read, until you tap with the tag at PrismPass again.
 - **A login at the same time.** Someone with a copy of your passkey can log in while you are doing so. Without an extra check, your tap then completes their login. Since 28 December 2026 the server refuses this if you tap in the same browser in which you have just logged in yourself. This was re-enacted with two browsers on one phone, not with a real copy on another device. It is smaller, not closed: after a login in a private window or a browser that is not your default browser, with another phone, or later than three minutes after the passkey step, the other person still gets through, and you get no warning.
 
-The full login works. These refusals have not yet been tested by anyone independent: that is exactly the invitation.
+The full login works. These refusals have not yet been tested by anyone independent: that is exactly the invitation. What PrismPass promises, what it does not promise, and why some points are not solved yet, is in [THREAT_MODEL.md](THREAT_MODEL.md).
 
 ## The same idea, one step further: prove your age, not your birthday
 
